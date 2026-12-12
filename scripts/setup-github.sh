@@ -7,7 +7,8 @@
 #   gh auth refresh -s project        # Projects を操作する権限を追加
 #
 # 使い方（リポジトリのフォルダで）:
-#   bash scripts/setup-github.sh
+#   bash scripts/setup-github.sh                    # プロジェクトも新しく作る
+#   PROJECT_NUM=1 bash scripts/setup-github.sh      # ブラウザで作ったプロジェクト #1 を使う
 #
 # 2 回実行すると Issue が重複するので注意。
 set -euo pipefail
@@ -41,9 +42,17 @@ ms "$M2" "操作画面、傾きでの走行、衝突検知と画面通知、超�
 ms "$M3" "振動・走行ログなどの発展機能、走行テストと調整、デモ準備、README と対話履歴の整理" "$FINAL_DUE"
 
 # ---------- Projects ----------
-PROJECT_NUM=$(gh project create --owner "$OWNER" --title "スマホ傾き操作ラジコン" --format json -q .number)
-gh project link "$PROJECT_NUM" --owner "$OWNER" --repo "$REPO" >/dev/null || true
-echo "Project #$PROJECT_NUM を作成しました"
+# すでにブラウザでプロジェクトを作った場合は、その番号を PROJECT_NUM に指定する。
+#   プロジェクトの URL が https://github.com/users/<ID>/projects/1 なら 1
+#   例: PROJECT_NUM=1 bash scripts/setup-github.sh
+# 指定しなければ「スマホ傾き操作ラジコン」という名前で新しく作る。
+if [ -z "${PROJECT_NUM:-}" ]; then
+  PROJECT_NUM=$(gh project create --owner "$OWNER" --title "スマホ傾き操作ラジコン" --format json -q .number)
+  echo "Project #$PROJECT_NUM を作成しました"
+else
+  echo "既存の Project #$PROJECT_NUM を使います"
+fi
+gh project link "$PROJECT_NUM" --owner "$OWNER" --repo "$REPO" >/dev/null 2>&1 || true
 
 # ---------- Issue ----------
 issue() { # title milestone labels body
