@@ -20,6 +20,8 @@ BLECharacteristic tiltChar("7a1e0002-5c2b-4f3e-9d6a-1b2c3d4e5f60",
 
 unsigned long rxCount = 0;
 unsigned long lastReportMs = 0;
+bool bleOk = false;
+bool isConnected = false;
 
 void onTiltWritten(BLEDevice, BLECharacteristic c) {
   char buf[21];
@@ -49,12 +51,14 @@ void onConnect(BLEDevice central) {
   Serial.print("connected: ");
   Serial.println(central.address());
   digitalWrite(LED_BUILTIN, HIGH);
+  isConnected = true;
 }
 
 void onDisconnect(BLEDevice central) {
   Serial.print("disconnected: ");
   Serial.println(central.address());
   digitalWrite(LED_BUILTIN, LOW);
+  isConnected = false;
 }
 
 void setup() {
@@ -65,9 +69,10 @@ void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
 
   if (!BLE.begin()) {
-    Serial.println("BLE start failed! (UNO R4 WiFi のファームウェア更新が必要な場合あり)");
-    while (true) {}
+    bleOk = false;
+    return;   // loop() で 2 秒ごとにエラーを表示し続ける
   }
+  bleOk = true;
   BLE.setLocalName("TiltBot");
   BLE.setDeviceName("TiltBot");
   BLE.setAdvertisedService(tiltService);
@@ -83,7 +88,21 @@ void setup() {
 }
 
 void loop() {
+  // UNO R4 WiFi は起動直後の表示を取りこぼしやすいので、状態を 2 秒ごとに表示し続ける
+  if (!bleOk) {
+    Serial.println("BLE start failed! -> UNO R4 WiFi の無線ファームウェア更新が必要かもしれません");
+    digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN));   // LED 点滅 = BLE 起動失敗
+    delay(2000);
+    return;
+  }
+
   BLE.poll();
+
+  static unsigned long lastWaitMsgMs = 0;
+  if (!isConnected && millis() - lastWaitMsgMs >= 2000) {
+    Serial.println("Advertising as TiltBot ... (接続待ち)");
+    lastWaitMsgMs = millis();
+  }
 
   // 1 秒ごとに受信回数を表示（遅延・取りこぼしの目安。仕様書の「遅延を数字で示す」に使える）
   if (millis() - lastReportMs >= 1000) {
