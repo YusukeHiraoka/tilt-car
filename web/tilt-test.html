@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Tilt BLE Controller</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Step1: 傾き送信テスト</h1><p class="note"><a href="./">← ラジコン操作画面へ</a></p>
+    <p id="support" class="note"></p>
+
+    <section class="buttons">
+      <button id="btnConnect">① Arduino に接続</button>
+      <button id="btnSensor">② 傾きセンサー開始</button>
+      <button id="btnCalib" disabled>③ 今の姿勢を 0 にする</button>
+      <button id="btnDisconnect" disabled>切断</button>
+    </section>
+
+    <section class="status">
+      <div>BLE: <b id="bleState">未接続</b></div>
+      <div>センサー: <b id="sensorState">停止</b></div>
+      <div>送信数: <b id="sentCount">0</b></div>
+    </section>
+
+    <section class="pad">
+      <div id="dot"></div>
+    </section>
+
+    <section class="values">
+      <div>pitch（前後）<b id="pitch">0</b>°</div>
+      <div>roll（左右）<b id="roll">0</b>°</div>
+    </section>
+
+    <details>
+      <summary>手動テスト（センサーなしで送る）</summary>
+      <label>pitch <input id="manPitch" type="range" min="-90" max="90" value="0"></label>
+      <label>roll  <input id="manRoll"  type="range" min="-90" max="90" value="0"></label>
+      <label><input id="manual" type="checkbox"> 手動モードにする</label>
+    </details>
+
+    <h2>ログ</h2>
+    <pre id="log"></pre>
+  </main>
+  <script type="module" src="tilt-test.js"></script>
+</body>
+</html>

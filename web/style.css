@@ -1,0 +1,58 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, system-ui, sans-serif; background: #f4f5f7; color: #1d1f23; }
+main { max-width: 480px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.3rem; margin: 0 0 8px; }
+h2 { font-size: 1rem; margin: 16px 0 4px; }
+.note { font-size: .85rem; color: #555; min-height: 1em; }
+.note.error { color: #b00020; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button { font-size: 1rem; padding: 14px 8px; border: 0; border-radius: 10px; background: #2457d6; color: #fff; }
+button:disabled { background: #a9b3c7; }
+#btnDisconnect { background: #6b7280; }
+.status { display: flex; justify-content: space-between; margin: 12px 0; font-size: .9rem; }
+.pad { position: relative; width: 240px; height: 240px; margin: 8px auto; border-radius: 50%;
+       background: radial-gradient(circle, #fff 0 30%, #e3e7ef 31% 100%); border: 2px solid #c6ccd8; }
+#dot { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px;
+       border-radius: 50%; background: #2457d6; transition: transform 50ms linear; }
+.values { display: flex; justify-content: space-around; font-size: 1.1rem; }
+details { margin-top: 12px; background: #fff; padding: 8px; border-radius: 8px; }
+details label { display: block; margin: 6px 0; }
+details input[type=range] { width: 100%; }
+#log { background: #111; color: #9fe39f; font-size: .75rem; height: 140px; overflow-y: auto; padding: 8px; border-radius: 8px; white-space: pre-wrap; }
+
+/* ===== ラジコン操作画面 (index.html) ===== */
+.top { display: flex; align-items: center; justify-content: space-between; }
+.badge { padding: 4px 10px; border-radius: 999px; font-size: .85rem; color: #fff; }
+.badge.off { background: #6b7280; } .badge.wait { background: #d97706; }
+.badge.on { background: #16a34a; } .badge.lost { background: #b00020; }
+body.car .level { display: flex; gap: 12px; align-items: center; margin: 12px 0; }
+body.car .pad { width: 160px; height: 160px; flex: none; margin: 0; background: #e3e7ef; }
+body.car .deadzone { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+                     border-radius: 50%; background: #fff; border: 1px dashed #9aa3b5; }
+body.car .meters { flex: 1; font-size: .9rem; }
+.meter { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.meter b { width: 34px; text-align: right; }
+.bar { position: relative; flex: 1; height: 14px; background: #e3e7ef; border-radius: 7px; overflow: hidden; }
+.bar::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #888; }
+.bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: #2457d6; }
+.bar i.rev { background: #f08c00; }
+.kv { margin: 3px 0; }
+.max { display: flex; align-items: center; gap: 6px; font-size: .9rem; }
+.max input { flex: 1; }
+.stop { width: 100%; margin-top: 12px; padding: 26px; font-size: 1.8rem; font-weight: 700; background: #d61f1f; }
+.stop.resume { background: #16a34a; }
+.small { padding: 8px 12px; font-size: .85rem; }
+canvas { width: 100%; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
+#flash { position: fixed; inset: 0; background: #ff1a1a; opacity: 0; pointer-events: none; z-index: 10; }
+#flash.on { animation: flash .9s ease-out; }
+@keyframes flash { 0%, 30%, 60% { opacity: .85; } 15%, 45% { opacity: .1; } 100% { opacity: 0; } }
+body.lost main { outline: 6px solid #b00020; outline-offset: -6px; }
+a { color: #2457d6; }
+.buttons .wide { grid-column: 1 / -1; }
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          margin: 8px 0; padding: 10px 12px; border-radius: 10px; font-size: 1rem; }
+.banner[hidden] { display: none; }
+.banner.lost { background: #fde2e2; color: #8a0012; }
+.banner.lost button { padding: 10px 16px; background: #b00020; }
+.banner.near { background: #fff3c4; color: #7a5200; justify-content: center; font-size: 1.2rem; }
+.banner.lost button { flex: none; white-space: nowrap; }

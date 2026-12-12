@@ -1,0 +1,35 @@
+# Push / Pull Request ごとに自動チェック
+#   - Web 側の計算テスト（Node.js）
+#   - 車側の計算ロジックのテスト（g++）
+#   - Arduino スケッチ 4 本が UNO R4 WiFi 向けにコンパイルできるか
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  arduino-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: arduino:renesas_uno:unor4wifi
+          libraries: |
+            - name: ArduinoBLE
+          sketch-paths: |
+            - arduino/01_ble_tilt_test
+            - arduino/02_motor_test
+            - arduino/03_sensor_test
+            - arduino/rc_car

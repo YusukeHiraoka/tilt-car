@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Tilt Car</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="car">
+  <div id="flash"></div>
+  <main>
+    <header class="top">
+      <h1>Tilt Car</h1>
+      <span id="conn" class="badge off">未接続</span>
+    </header>
+    <p id="support" class="note"></p>
+
+    <!-- 切断時に出るバナー（仕様書 5-2: 「接続切れ」表示と再接続ボタン） -->
+    <div id="lostBanner" class="banner lost" hidden>
+      <span><b>接続切れ</b><br><small>車は停止しています</small></span>
+      <button id="btnReconnect">再接続</button>
+    </div>
+    <!-- 接近警告（仕様書 5-2） -->
+    <div id="nearBanner" class="banner near" hidden>前方 <b id="nearCm">--</b> cm　注意！</div>
+
+    <section class="buttons">
+      <button id="btnConnect" class="wide">接続（Bluetooth ＋ 傾きセンサー）</button>
+      <button id="btnCalib" disabled>今の姿勢を 0 にする</button>
+      <button id="btnDisconnect" disabled>切断</button>
+    </section>
+
+    <section class="level">
+      <div class="pad"><div class="deadzone"></div><div id="dot"></div></div>
+      <div class="meters">
+        <div class="meter"><span>左</span><div class="bar"><i id="barL"></i></div><b id="valL">0</b></div>
+        <div class="meter"><span>右</span><div class="bar"><i id="barR"></i></div><b id="valR">0</b></div>
+        <div class="kv">速度 <b id="speed">0</b> / 操舵 <b id="steer">0</b></div>
+        <div class="kv">距離 <b id="dist">--</b> cm</div>
+        <div class="kv">衝突 <b id="hits">0</b> 回</div>
+      </div>
+    </section>
+
+    <label class="max">最高速度 <input id="maxSpeed" type="range" min="30" max="100" step="10" value="60"> <b id="maxVal">60</b>%</label>
+
+    <button id="btnStop" class="stop">STOP</button>
+
+    <details>
+      <summary>走行ログ</summary>
+      <canvas id="chart" width="600" height="200"></canvas>
+      <p class="note">青=速度、橙=距離(0〜100cm)、赤線=衝突。直近 30 秒。</p>
+      <button id="btnCsv" class="small">CSV を保存</button>
+      <pre id="log"></pre>
+    </details>
+    <p class="note"><a href="tilt-test.html">Step1: 傾き送信テストのページ</a></p>
+  </main>
+  <script type="module" src="car.js"></script>
+</body>
+</html>

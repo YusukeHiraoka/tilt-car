@@ -1,0 +1,12 @@
+{
+  "name": "tilt-car",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:web && npm run test:cpp",
+    "test:web": "node --test test/*.test.mjs",
+    "test:cpp": "mkdir -p build && g++ -std=c++17 -Wall -Wextra -I arduino/rc_car test/drive_logic_test.cpp -o build/drive_logic_test && ./build/drive_logic_test",
+    "serve": "npx --yes http-server web -p 8080 -c-1"
+  }
+}
