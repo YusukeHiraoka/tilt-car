@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1180" width="1400" height="1180" font-family="-apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif">
+  <rect width="1400" height="1180" fill="#ffffff"/>
+  <style>
+    .t { font-size: 15px; fill: #1d1f23; }
+    .s { font-size: 12px; fill: #1d1f23; }
+    .h { font-size: 19px; font-weight: 700; fill: #1d1f23; }
+    .note { font-size: 14px; fill: #b00020; font-weight: 700; }
+    .plate { fill: #dceefb; stroke: #5b8db8; stroke-width: 2; }
+    .wheel { fill: #333; }
+    .uno { fill: #e6f4f1; stroke: #00878f; stroke-width: 2.5; }
+    .drv { fill: #fde8e8; stroke: #b00020; stroke-width: 2; }
+    .bat { fill: #f4f5f7; stroke: #1d1f23; stroke-width: 2; }
+    .sw { fill: #fff7d6; stroke: #b58100; stroke-width: 2; }
+    .mot { fill: #f2c94c; stroke: #b58100; stroke-width: 1.5; }
+    .arrow { fill: none; stroke: #1d1f23; stroke-width: 2.5; marker-end: url(#a); }
+    .w { fill: none; stroke-width: 3; stroke-linecap: round; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1d1f23"/>
+    </marker>
+  </defs>
+
+  <text x="40" y="46" style="font-size:26px;font-weight:700" fill="#1d1f23">部品の配置（二層式 2WD シャーシ）</text>
+  <text x="40" y="76" class="t">重い電池とモーター系は下段、UNO R4 とバッテリーは上段に置く。「前」＝ 超音波センサーとバンパーを付ける側。</text>
+
+  <!-- ================= ① 横から見た図 ================= -->
+  <text x="40" y="126" class="h">① 横から見た図</text>
+  <g transform="translate(150,150)">
+    <path d="M620 20 H730" class="arrow"/><text x="620" y="10" class="s">前（進む向き）</text>
+
+    <!-- 上段 -->
+    <text x="-105" y="124" class="t">上段の板</text>
+    <rect x="0" y="112" width="700" height="16" class="plate"/>
+    <rect x="20" y="62" width="150" height="50" class="bat"/><text x="95" y="92" text-anchor="middle" class="s">モバイルバッテリー</text>
+    <rect x="230" y="76" width="250" height="36" class="uno"/><text x="355" y="99" text-anchor="middle" class="t">UNO R4 WiFi</text>
+    <rect x="610" y="66" width="86" height="46" class="bat"/>
+    <circle cx="634" cy="89" r="14" fill="#bbb"/><circle cx="672" cy="89" r="14" fill="#bbb"/>
+    <text x="653" y="56" text-anchor="middle" class="s">HC-SR04</text>
+    <rect x="560" y="94" width="40" height="18" class="sw"/>
+    <path d="M590 102 L745 84" stroke="#b58100" stroke-width="4"/>
+    <text x="755" y="88" class="s">バンパーのレバー</text>
+    <text x="755" y="104" class="s">（板より前に出す）</text>
+
+    <!-- 支柱 -->
+    <rect x="30" y="128" width="10" height="112" fill="#999"/>
+    <rect x="660" y="128" width="10" height="112" fill="#999"/>
+    <text x="-105" y="190" class="s">支柱</text>
+    <path d="M-70 186 H26" class="arrow"/>
+
+    <!-- 下段 -->
+    <text x="-105" y="252" class="t">下段の板</text>
+    <rect x="0" y="240" width="700" height="16" class="plate"/>
+    <rect x="60" y="184" width="200" height="56" class="bat"/><text x="160" y="217" text-anchor="middle" class="t">電池ボックス</text>
+    <rect x="380" y="196" width="170" height="44" class="drv"/><text x="465" y="223" text-anchor="middle" class="t">L298N</text>
+
+    <!-- 配線の通り道 -->
+    <path d="M470 196 C470 160, 400 160, 400 128" class="w" stroke="#1d4ed8" stroke-dasharray="7 5"/>
+    <text x="485" y="156" class="s" fill="#1d4ed8">信号線・5V・GND は</text>
+    <text x="485" y="172" class="s" fill="#1d4ed8">板の穴を通して上段へ</text>
+
+    <!-- 車輪とモーター（下段の下） -->
+    <circle cx="500" cy="312" r="56" class="wheel" opacity=".8"/>
+    <rect x="455" y="256" width="90" height="34" class="mot"/><text x="500" y="278" text-anchor="middle" class="s">モーター</text>
+    <text x="500" y="392" text-anchor="middle" class="s">車輪（モーター直結）</text>
+    <rect x="90" y="256" width="24" height="16" fill="#999"/>
+    <circle cx="102" cy="290" r="20" class="wheel"/>
+    <text x="102" y="332" text-anchor="middle" class="s">キャスター（後ろ）</text>
+    <line x1="-40" y1="372" x2="760" y2="372" stroke="#888" stroke-width="2"/>
+    <text x="-105" y="376" class="s">床</text>
+  </g>
+
+  <!-- ================= ② 下段 ================= -->
+  <text x="40" y="580" class="h">② 下段（上から見た図）</text>
+  <g transform="translate(40,600)">
+    <text x="300" y="14" text-anchor="middle" class="s">▲ 前</text>
+    <rect x="120" y="26" width="360" height="360" rx="30" class="plate"/>
+    <rect x="70" y="60" width="40" height="120" rx="8" class="wheel"/><text x="90" y="200" text-anchor="middle" class="s">左車輪</text>
+    <rect x="490" y="60" width="40" height="120" rx="8" class="wheel"/><text x="510" y="200" text-anchor="middle" class="s">右車輪</text>
+    <rect x="122" y="96" width="72" height="40" class="mot"/><text x="158" y="121" text-anchor="middle" class="s">左モーター</text>
+    <rect x="406" y="96" width="72" height="40" class="mot"/><text x="442" y="121" text-anchor="middle" class="s">右モーター</text>
+    <!-- L298N -->
+    <rect x="235" y="76" width="130" height="124" class="drv"/>
+    <rect x="270" y="76" width="60" height="26" fill="#9aa3b5"/><text x="300" y="94" text-anchor="middle" class="s" fill="#fff">放熱板</text>
+    <text x="300" y="140" text-anchor="middle" class="t">L298N</text>
+    <rect x="235" y="108" width="18" height="44" fill="#2f6fd6"/><text x="244" y="168" text-anchor="middle" class="s">OUT</text>
+    <rect x="347" y="108" width="18" height="44" fill="#2f6fd6"/><text x="356" y="168" text-anchor="middle" class="s">OUT</text>
+    <rect x="248" y="182" width="60" height="18" fill="#2f6fd6"/>
+    <rect x="318" y="190" width="40" height="8" fill="#1d1f23"/>
+    <text x="252" y="230" text-anchor="end" class="s">電源端子</text>
+    <text x="345" y="216" text-anchor="middle" class="s">信号ピン</text>
+    <path d="M194 116 H235" class="w" stroke="#7c3aed"/>
+    <path d="M365 116 H406" class="w" stroke="#7c3aed"/>
+    <!-- 電池ボックス -->
+    <rect x="200" y="250" width="200" height="86" rx="6" class="bat"/>
+    <text x="300" y="290" text-anchor="middle" class="t">電池ボックス</text>
+    <text x="300" y="312" text-anchor="middle" class="s">単3×4</text>
+    <path d="M262 250 V200" class="w" stroke="#d62828"/>
+    <path d="M282 250 V200" class="w" stroke="#222"/>
+    <circle cx="300" cy="364" r="14" class="wheel"/><text x="322" y="369" class="s">キャスター</text>
+  </g>
+  <g transform="translate(40,1010)">
+    <text x="0" y="0" class="t">・L298N は 2 つのモーターの間に置き、OUT 端子を左右に向ける（モーター線が短くなる）</text>
+    <text x="0" y="26" class="t">・電源端子は後ろ（電池側）に向け、電池ボックスは後ろ寄りに置く</text>
+    <text x="0" y="52" class="t">・固定は両面テープ＋結束バンド。電池交換できるよう、電池ボックスはふたが開く向きに</text>
+    <text x="0" y="80" class="note">・L298N の裏のハンダ面が金属（ネジ・支柱）に触れないようにする（ショート防止）</text>
+  </g>
+
+  <!-- ================= ③ 上段 ================= -->
+  <text x="760" y="580" class="h">③ 上段（上から見た図）</text>
+  <g transform="translate(760,600)">
+    <text x="240" y="14" text-anchor="middle" class="s">▲ 前</text>
+    <rect x="60" y="26" width="360" height="360" rx="30" class="plate"/>
+    <rect x="170" y="32" width="140" height="44" class="bat"/>
+    <circle cx="210" cy="54" r="15" fill="#bbb"/><circle cx="270" cy="54" r="15" fill="#bbb"/>
+    <text x="240" y="94" text-anchor="middle" class="s">HC-SR04（前端・真正面向き）</text>
+    <rect x="72" y="36" width="56" height="30" class="sw"/><path d="M100 36 L82 2" stroke="#b58100" stroke-width="4"/>
+    <text x="100" y="86" text-anchor="middle" class="s">左バンパー</text>
+    <rect x="352" y="36" width="56" height="30" class="sw"/><path d="M380 36 L398 2" stroke="#b58100" stroke-width="4"/>
+    <text x="380" y="86" text-anchor="middle" class="s">右バンパー</text>
+    <circle cx="160" cy="116" r="10" fill="#fff" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="3 3"/>
+    <text x="176" y="121" class="s" fill="#1d4ed8">配線を通す穴</text>
+    <rect x="150" y="140" width="180" height="130" rx="6" class="uno"/>
+    <text x="240" y="204" text-anchor="middle" class="t">UNO R4 WiFi</text>
+    <rect x="215" y="270" width="50" height="10" fill="#555"/>
+    <text x="240" y="296" text-anchor="middle" class="s">USB-C は後ろ向き</text>
+    <rect x="140" y="306" width="200" height="66" rx="10" class="bat"/>
+    <text x="240" y="344" text-anchor="middle" class="t">モバイルバッテリー</text>
+    <rect x="360" y="316" width="44" height="44" class="sw"/><text x="382" y="342" text-anchor="middle" class="s">電源</text>
+  </g>
+  <g transform="translate(760,1010)">
+    <text x="0" y="0" class="t">・UNO R4 は中央。USB-C を後ろ（バッテリー側）に向ける</text>
+    <text x="0" y="26" class="t">・HC-SR04 は前端で真正面へ（傾くと床を測ってしまう）</text>
+    <text x="0" y="52" class="t">・バンパーは前の左右の角。レバーを板より前に出す</text>
+    <text x="0" y="78" class="t">・電源スイッチは手が届く後ろの角</text>
+    <text x="14" y="100" class="s">（電池ボックスにスイッチが付いていれば不要）</text>
+  </g>
+</svg>

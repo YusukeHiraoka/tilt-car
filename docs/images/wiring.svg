@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 960" width="1500" height="960" font-family="-apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif">
+  <rect width="1500" height="960" fill="#ffffff"/>
+  <style>
+    .t { font-size: 15px; fill: #1d1f23; }
+    .s { font-size: 12px; fill: #1d1f23; }
+    .h { font-size: 18px; font-weight: 700; fill: #1d1f23; }
+    .note { font-size: 13px; fill: #b00020; font-weight: 700; }
+    .box { fill: #f4f5f7; stroke: #1d1f23; stroke-width: 2; }
+    .w { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .pwr { stroke: #d62828; } .gnd { stroke: #222; } .v5 { stroke: #f08c00; }
+    .mot { stroke: #7c3aed; } .sig { stroke: #1d4ed8; } .sen { stroke: #15803d; }
+    .pin { fill: #fff; stroke: #1d1f23; stroke-width: 1.5; }
+    .dot { fill: #222; }
+  </style>
+
+  <!-- タイトルと凡例 -->
+  <text x="40" y="44" style="font-size:26px;font-weight:700" fill="#1d1f23">スマホ傾き操作ラジコン 配線図（UNO R4 WiFi + L298N）</text>
+  <g transform="translate(40,70)">
+    <line x1="0" y1="10" x2="40" y2="10" class="w pwr"/><text x="48" y="15" class="s">電池の＋（6V）</text>
+    <line x1="160" y1="10" x2="200" y2="10" class="w gnd"/><text x="208" y="15" class="s">GND（すべて共通）</text>
+    <line x1="350" y1="10" x2="390" y2="10" class="w v5"/><text x="398" y="15" class="s">5V（ロジック電源）</text>
+    <line x1="530" y1="10" x2="570" y2="10" class="w mot"/><text x="578" y="15" class="s">モーター線</text>
+    <line x1="680" y1="10" x2="720" y2="10" class="w sig"/><text x="728" y="15" class="s">モーター制御信号</text>
+    <line x1="860" y1="10" x2="900" y2="10" class="w sen"/><text x="908" y="15" class="s">センサー信号</text>
+  </g>
+
+  <!-- ================= モーター ================= -->
+  <circle cx="230" cy="405" r="55" class="box"/>
+  <text x="230" y="400" text-anchor="middle" class="t">左</text>
+  <text x="230" y="420" text-anchor="middle" class="t">モーター</text>
+  <circle cx="860" cy="405" r="55" class="box"/>
+  <text x="860" y="400" text-anchor="middle" class="t">右</text>
+  <text x="860" y="420" text-anchor="middle" class="t">モーター</text>
+
+  <!-- ================= L298N ================= -->
+  <rect x="360" y="280" width="360" height="330" rx="8" fill="#fde8e8" stroke="#b00020" stroke-width="2"/>
+  <rect x="470" y="280" width="140" height="56" fill="#9aa3b5"/>
+  <text x="540" y="314" text-anchor="middle" class="s" fill="#fff">放熱板</text>
+  <text x="540" y="380" text-anchor="middle" class="h">L298N</text>
+  <text x="540" y="402" text-anchor="middle" class="s">モータードライバ（下段）</text>
+  <!-- OUT 端子 -->
+  <rect x="360" y="365" width="46" height="80" fill="#2f6fd6"/>
+  <text x="383" y="390" text-anchor="middle" class="s" fill="#fff">OUT1</text>
+  <text x="383" y="435" text-anchor="middle" class="s" fill="#fff">OUT2</text>
+  <rect x="674" y="365" width="46" height="80" fill="#2f6fd6"/>
+  <text x="697" y="390" text-anchor="middle" class="s" fill="#fff">OUT3</text>
+  <text x="697" y="435" text-anchor="middle" class="s" fill="#fff">OUT4</text>
+  <!-- 電源端子 -->
+  <rect x="380" y="560" width="140" height="50" fill="#2f6fd6"/>
+  <text x="400" y="590" text-anchor="middle" class="s" fill="#fff">12V</text>
+  <text x="450" y="590" text-anchor="middle" class="s" fill="#fff">GND</text>
+  <text x="500" y="590" text-anchor="middle" class="s" fill="#fff">5V</text>
+  <!-- ロジックピン -->
+  <g class="s" text-anchor="middle">
+    <text x="555" y="596">ENA</text><text x="583" y="596">IN1</text><text x="611" y="596">IN2</text>
+    <text x="639" y="596">IN3</text><text x="667" y="596">IN4</text><text x="695" y="596">ENB</text>
+  </g>
+  <g class="pin">
+    <circle cx="555" cy="610" r="5"/><circle cx="583" cy="610" r="5"/><circle cx="611" cy="610" r="5"/>
+    <circle cx="639" cy="610" r="5"/><circle cx="667" cy="610" r="5"/><circle cx="695" cy="610" r="5"/>
+  </g>
+  <!-- ジャンパー注意 -->
+  <text x="380" y="470" class="note">✂ 5V ジャンパー（12V 端子の横）を外す</text>
+  <text x="380" y="492" class="note">✂ ENA・ENB のキャップを外す</text>
+  <text x="380" y="514" class="note">  （5V ではない側のピンに配線）</text>
+
+  <!-- モーター線 -->
+  <path d="M360 385 H285" class="w mot"/>
+  <path d="M360 430 H285" class="w mot"/>
+  <path d="M720 385 H805" class="w mot"/>
+  <path d="M720 430 H805" class="w mot"/>
+  <text x="230" y="484" text-anchor="middle" class="s">回る向きが逆なら</text>
+  <text x="230" y="500" text-anchor="middle" class="s">モーター線 2 本を入れ替える</text>
+
+  <!-- ================= 電池ボックスと電源スイッチ ================= -->
+  <rect x="50" y="690" width="180" height="120" rx="8" class="box"/>
+  <text x="140" y="730" text-anchor="middle" class="h">電池ボックス</text>
+  <text x="140" y="755" text-anchor="middle" class="s">単3アルカリ×4（約6V）</text>
+  <text x="140" y="775" text-anchor="middle" class="s">モーター専用</text>
+  <text x="214" y="716" class="t" fill="#d62828" font-weight="700">＋</text>
+  <text x="214" y="790" class="t" font-weight="700">−</text>
+
+  <!-- 電源スイッチ -->
+  <rect x="262" y="690" width="96" height="64" rx="6" fill="#fff7d6" stroke="#b58100" stroke-width="2"/>
+  <circle cx="282" cy="722" r="5" class="dot"/>
+  <circle cx="338" cy="722" r="5" class="dot"/>
+  <line x1="282" y1="722" x2="330" y2="704" stroke="#1d1f23" stroke-width="3"/>
+  <text x="310" y="748" text-anchor="middle" class="s">電源スイッチ</text>
+  <text x="310" y="684" text-anchor="middle" class="s">（＋側に入れる）</text>
+
+  <path d="M230 722 H282" class="w pwr"/>
+  <path d="M338 722 H400 V610" class="w pwr"/>
+  <path d="M230 780 H450" class="w gnd"/>
+  <circle cx="450" cy="780" r="7" class="dot"/>
+
+  <!-- L298N の GND / 5V から Arduino へ -->
+  <path d="M450 610 V880 H960" class="w gnd"/>
+  <path d="M500 610 V850 H960" class="w v5"/>
+
+  <!-- ロジックピン → Arduino（左端ほど下のレーン：線が交差しない） -->
+  <path d="M695 615 V650 H960" class="w sig"/>
+  <path d="M667 615 V680 H960" class="w sig"/>
+  <path d="M639 615 V710 H960" class="w sig"/>
+  <path d="M611 615 V740 H960" class="w sig"/>
+  <path d="M583 615 V770 H960" class="w sig"/>
+  <path d="M555 615 V800 H960" class="w sig"/>
+
+  <!-- ================= UNO R4 WiFi ================= -->
+  <rect x="960" y="300" width="300" height="610" rx="10" fill="#e6f4f1" stroke="#00878f" stroke-width="2.5"/>
+  <text x="1110" y="560" text-anchor="middle" class="h">Arduino</text>
+  <text x="1110" y="584" text-anchor="middle" class="h">UNO R4 WiFi</text>
+  <text x="1110" y="606" text-anchor="middle" class="s">（上段）</text>
+  <!-- 左側のピン（L298N 用） -->
+  <g class="s">
+    <text x="972" y="655">D6  ← ENB</text>
+    <text x="972" y="685">D12 ← IN4</text>
+    <text x="972" y="715">D8  ← IN3</text>
+    <text x="972" y="745">D7  ← IN2</text>
+    <text x="972" y="775">D4  ← IN1</text>
+    <text x="972" y="805">D5  ← ENA</text>
+    <text x="972" y="855">5V → L298N 5V</text>
+    <text x="972" y="885">GND</text>
+  </g>
+  <!-- 右側のピン（センサー用） -->
+  <g class="s" text-anchor="end">
+    <text x="1248" y="355">5V</text>
+    <text x="1248" y="385">D10</text>
+    <text x="1248" y="415">D11</text>
+    <text x="1248" y="445">GND</text>
+    <text x="1248" y="655">D2</text>
+    <text x="1248" y="685">GND</text>
+    <text x="1248" y="765">D3</text>
+    <text x="1248" y="795">GND</text>
+  </g>
+
+  <!-- モバイルバッテリー -->
+  <rect x="1020" y="170" width="180" height="70" rx="10" class="box"/>
+  <text x="1110" y="200" text-anchor="middle" class="t">モバイルバッテリー</text>
+  <text x="1110" y="222" text-anchor="middle" class="s">（手持ち）</text>
+  <path d="M1110 240 V300" stroke="#555" stroke-width="6"/>
+  <text x="1120" y="278" class="s">USB-C</text>
+
+  <!-- ================= HC-SR04 ================= -->
+  <rect x="1320" y="320" width="150" height="140" rx="8" class="box"/>
+  <text x="1395" y="300" text-anchor="middle" class="t">超音波 HC-SR04</text>
+  <g class="s"><text x="1330" y="355">VCC</text><text x="1330" y="385">TRIG</text><text x="1330" y="415">ECHO</text><text x="1330" y="445">GND</text></g>
+  <path d="M1260 350 H1320" class="w v5"/>
+  <path d="M1260 380 H1320" class="w sen"/>
+  <path d="M1260 410 H1320" class="w sen"/>
+  <path d="M1260 440 H1320" class="w gnd"/>
+
+  <!-- ================= バンパースイッチ ================= -->
+  <g>
+    <rect x="1320" y="620" width="150" height="80" rx="8" fill="#fff7d6" stroke="#b58100" stroke-width="2"/>
+    <text x="1395" y="612" text-anchor="middle" class="t">左バンパー</text>
+    <text x="1395" y="718" text-anchor="middle" class="s">SS-5GL-FT</text>
+    <g class="s"><text x="1330" y="655">NO</text><text x="1330" y="685">COM</text></g>
+    <line x1="1400" y1="680" x2="1460" y2="640" stroke="#1d1f23" stroke-width="3"/>
+    <path d="M1260 650 H1320" class="w sen"/>
+    <path d="M1260 680 H1320" class="w gnd"/>
+  </g>
+  <g>
+    <rect x="1320" y="730" width="150" height="80" rx="8" fill="#fff7d6" stroke="#b58100" stroke-width="2"/>
+    <text x="1395" y="828" text-anchor="middle" class="s">右バンパー SS-5GL-FT</text>
+    <g class="s"><text x="1330" y="765">NO</text><text x="1330" y="795">COM</text></g>
+    <line x1="1400" y1="790" x2="1460" y2="750" stroke="#1d1f23" stroke-width="3"/>
+    <path d="M1260 760 H1320" class="w sen"/>
+    <path d="M1260 790 H1320" class="w gnd"/>
+  </g>
+  <text x="1300" y="860" class="s">NC 端子は使わない</text>
+  <text x="1300" y="878" class="s">押すと D2/D3 が LOW になる</text>
+
+  <!-- 注意書き -->
+  <g transform="translate(40,850)">
+    <text x="0" y="0" class="note">★ GND は電池・L298N・UNO R4・センサーすべてつなぐ</text>
+    <text x="0" y="22" class="s">UNO の GND ピン（3 か所）か WAGO でまとめる</text>
+    <text x="0" y="44" class="s">★ L298N の 5V 端子には UNO の 5V をつなぐ（電池からの 5V は使わない）</text>
+    <text x="0" y="66" class="s">★ 配線中は電源スイッチ OFF・USB を抜いておく</text>
+  </g>
+</svg>
