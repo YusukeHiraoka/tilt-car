@@ -38,6 +38,7 @@ const unsigned long COLLISION_LOCK_MS = 1000;
 const unsigned long DISTANCE_INTERVAL_MS = 100;
 const unsigned long ECHO_TIMEOUT_US = 25000;   // 約 4m。これ以上待たない（固まる互換品対策）
 const int DISTANCE_FAIL_LIMIT = 5;             // 5 回続けて測れなければ「測定不能」を通知
+const bool DEBUG_PRINT = true;                 // 1 秒ごとに状態をシリアルモニタへ表示（本番で邪魔なら false）
 
 // ---------------- BLE ----------------
 BLEService carService("7a1e0001-5c2b-4f3e-9d6a-1b2c3d4e5f60");
@@ -55,6 +56,9 @@ bool connected = false;
 unsigned long lastDistanceMs = 0;
 long lastSentDistance = -1;
 int distanceFails = 0;
+unsigned long rxCount = 0;        // 受信した drive 指令の数（1 秒ごとにリセット）
+unsigned long lastStatusMs = 0;
+long lastDistanceCm = -1;         // 表示用（-1 = 測定不能）
 
 // ---------------- モーター ----------------
 void driveOne(uint8_t en, uint8_t inA, uint8_t inB, int value, bool reversed) {
@@ -103,11 +107,13 @@ void updateDistance() {
   long d = readDistanceCm();
   if (drive::validDistance(d)) {
     distanceFails = 0;
+    lastDistanceCm = d;
     if (d != lastSentDistance) {
       sendEvent(drive::EVENT_DISTANCE, (uint16_t)d);
       lastSentDistance = d;
     }
   } else if (++distanceFails == DISTANCE_FAIL_LIMIT) {
+    lastDistanceCm = -1;
     sendEvent(drive::EVENT_DISTANCE, drive::NO_DISTANCE);
     lastSentDistance = -1;
   }
@@ -120,12 +126,14 @@ void onDriveWritten(BLEDevice, BLECharacteristic c) {
     cmdSpeed = sp;
     cmdSteer = st;
     lastCmdMs = millis();
+    rxCount++;
   }
 }
 
 void onConnect(BLEDevice central) {
   connected = true;
   lastSentDistance = -1;
+  rxCount = 0;
   digitalWrite(LED_BUILTIN, HIGH);
   Serial.print("connected: ");
   Serial.println(central.address());
@@ -154,8 +162,14 @@ void setup() {
   stopMotors();
 
   if (!BLE.begin()) {
-    Serial.println("BLE start failed! (Firmware Updater で無線ファームを更新)");
-    while (true) {}
+    // UNO R4 は起動直後の表示を取りこぼすので、2 秒ごとに繰り返し表示＋LED 点滅
+    while (true) {
+      Serial.println("BLE start failed! (Firmware Updater で無線ファームを更新)");
+      for (int i = 0; i < 4; i++) {
+        digitalWrite(LED_BUILTIN, i % 2 ? LOW : HIGH);
+        delay(500);
+      }
+    }
   }
   BLE.setLocalName("TiltCar");
   BLE.setDeviceName("TiltCar");
@@ -169,6 +183,36 @@ void setup() {
   BLE.setEventHandler(BLEDisconnected, onDisconnect);
   BLE.advertise();
   Serial.println("Advertising as TiltCar ...");
+}
+
+// 状態表示: 未接続なら 2 秒ごとに「接続待ち」、接続中なら 1 秒ごとに受信数と指令・モーター出力
+void printStatus(unsigned long now) {
+  if (!DEBUG_PRINT) return;
+  if (!connected) {
+    if (now - lastStatusMs < 2000) return;
+    lastStatusMs = now;
+    Serial.println("Advertising as TiltCar ... (接続待ち)");
+    return;
+  }
+  if (now - lastStatusMs < 1000) return;
+  lastStatusMs = now;
+  bool failsafe = now - lastCmdMs >= FAILSAFE_MS;
+  int sp = failsafe ? 0 : drive::gateSpeed(cmdSpeed, collisionLock);
+  int st = failsafe ? 0 : cmdSteer;
+  drive::Wheels w = drive::mix(sp, st);
+  Serial.print("[rx/sec] "); Serial.print(rxCount);
+  Serial.print("  speed="); Serial.print(cmdSpeed);
+  Serial.print(" steer="); Serial.print(cmdSteer);
+  Serial.print("  -> L="); Serial.print(w.left);
+  Serial.print(" R="); Serial.print(w.right);
+  Serial.print("  dist=");
+  if (!USE_ULTRASONIC) Serial.print("off");
+  else if (lastDistanceCm < 0) Serial.print("---");
+  else { Serial.print(lastDistanceCm); Serial.print("cm"); }
+  if (failsafe) Serial.print("  [FAILSAFE 停止中]");
+  if (collisionLock) Serial.print("  [衝突ロック]");
+  Serial.println();
+  rxCount = 0;
 }
 
 void loop() {
@@ -203,4 +247,7 @@ void loop() {
     lastDistanceMs = now;
     updateDistance();
   }
+
+  // 4) 状態表示
+  printStatus(now);
 }
