@@ -3,22 +3,28 @@
   ------------------------------------------------------------------
   仕様書（最新版 2026/12/8）に対応。
 
-  BLE（仕様書 6 章）: 独自サービス 1 つに、キャラクタリスティック 2 つ
-    drive  スマホ → 車  書き込み  2 バイト: 速度, 操舵（各 int8, -100〜100）。両方 0 で停止
-    event  車 → スマホ  通知      3 バイト: 種類(2=距離), 値(uint16 LE)
-                                   距離の値 = cm（0xFFFF=測定不能）。種類 1（衝突）はバンパー廃止により未使用
+  BLE（仕様書 6 章）: 独自サービス 1 つに、キャラクタリスティック 3 つ
+    drive   スマホ → 車  書き込み  2 バイト: 速度, 操舵（各 int8, -100〜100）。両方 0 で停止
+    event   車 → スマホ  通知      3 バイト: 種類, 値(uint16 LE)
+                                    種類 2 = 距離 cm（0xFFFF=測定不能）、種類 3 = 自動ブレーキ（1=作動, 0=解除）
+                                    種類 1（衝突）はバンパー廃止により未使用
+    config  スマホ → 車  書き込み  1 バイト: bit0 = 自動ブレーキを使う（初期値 1）
   安全装置:
     - 0.5 秒間指令が来ない / Bluetooth 切断 → 停止
-    - 超音波はタイムアウト付きで測り、異常値は捨てる（40cm 未満の警告はスマホ側で鳴らす）
+    - 自動ブレーキ: 前方 12cm 未満で前進だけ止める（後退・旋回は可）。16cm 以上離れると解除
+    - 超音波はタイムアウト付きで測り、異常値は捨てる（40cm 未満の警告音はスマホ側で鳴らす）
+  表示: 基板の LED マトリクスに、接続待ち・笑顔（停止）・矢印（進む向き）・×（指令途絶）・！（自動ブレーキ）
 
-  必要ライブラリ: ArduinoBLE
+  必要ライブラリ: ArduinoBLE（LED マトリクスの Arduino_LED_Matrix は UNO R4 のボードに最初から入っている）
   ピン割当（仕様書 7-4）:
     左モーター  ENA:D5  IN1:D4  IN2:D7
     右モーター  ENB:D6  IN3:D8  IN4:D12
     超音波      TRIG:D10  ECHO:D11
 */
 #include <ArduinoBLE.h>
+#include "Arduino_LED_Matrix.h"
 #include "drive_logic.h"
+#include "matrix_faces.h"
 
 // ---------------- 設定（実機に合わせて調整）----------------
 const uint8_t PIN_ENA = 5, PIN_IN1 = 4, PIN_IN2 = 7;    // 左
@@ -31,10 +37,15 @@ const int MIN_PWM = 90;             // これ未満だとモーターが唸る�
 const bool USE_ULTRASONIC = true;   // HC-SR04 を付けていなければ false
 
 const unsigned long FAILSAFE_MS = 500;
-const unsigned long DISTANCE_INTERVAL_MS = 100;
+const unsigned long DISTANCE_INTERVAL_MS = 60;    // 自動ブレーキが間に合うよう、短めの間隔で測る
 const unsigned long ECHO_TIMEOUT_US = 25000;   // 約 4m。これ以上待たない（固まる互換品対策）
 const int DISTANCE_FAIL_LIMIT = 5;             // 5 回続けて測れなければ「測定不能」を通知
 const bool DEBUG_PRINT = true;                 // 1 秒ごとに状態をシリアルモニタへ表示（本番で邪魔なら false）
+
+const int BRAKE_ON_CM = 12;            // 自動ブレーキが作動する距離。速く走ってぶつかるなら大きくする
+const int BRAKE_OFF_CM = 16;           // これ以上離れたら解除
+const unsigned long BRAKE_LOST_MS = 2000;   // この間ずっと測れなければ「前に何もない」とみなして解除
+const bool MATRIX_USB_REAR = true;     // UNO の USB-C を後ろ向きに載せた場合 true。矢印が逆向きなら false
 
 // ---------------- BLE ----------------
 BLEService carService("7a1e0001-5c2b-4f3e-9d6a-1b2c3d4e5f60");
@@ -42,6 +53,11 @@ BLECharacteristic driveChar("7a1e0003-5c2b-4f3e-9d6a-1b2c3d4e5f60",
                             BLEWrite | BLEWriteWithoutResponse, 2, true);
 BLECharacteristic eventChar("7a1e0004-5c2b-4f3e-9d6a-1b2c3d4e5f60",
                             BLERead | BLENotify, drive::EVENT_LEN, true);
+BLECharacteristic configChar("7a1e0005-5c2b-4f3e-9d6a-1b2c3d4e5f60",
+                             BLERead | BLEWrite, 1, true);
+
+ArduinoLEDMatrix matrix;
+void showFace(unsigned long now);   // 下で定義
 
 // ---------------- 状態 ----------------
 int cmdSpeed = 0, cmdSteer = 0;
@@ -53,6 +69,9 @@ int distanceFails = 0;
 unsigned long rxCount = 0;        // 受信した drive 指令の数（1 秒ごとにリセット）
 unsigned long lastStatusMs = 0;
 long lastDistanceCm = -1;         // 表示用（-1 = 測定不能）
+bool autoBrakeEnabled = true;     // スマホの「自動ブレーキ」スイッチ
+drive::Brake brake;
+int shownFace = -1;               // LED マトリクスに今出している絵柄（点滅中の消灯は 100 を足して区別）
 
 // ---------------- モーター ----------------
 void driveOne(uint8_t en, uint8_t inA, uint8_t inB, int value, bool reversed) {
@@ -97,9 +116,18 @@ long readDistanceCm() {
   return (long)(us / 58);   // タイムアウト時は 0（validDistance で捨てる）
 }
 
-void updateDistance() {
+void setBrake(bool on) {
+  sendEvent(drive::EVENT_BRAKE, on ? 1 : 0);
+  Serial.println(on ? "AUTO BRAKE: 作動（前進を止めた）" : "AUTO BRAKE: 解除");
+}
+
+void updateDistance(unsigned long now) {
   long d = readDistanceCm();
-  if (drive::validDistance(d)) {
+  bool valid = drive::validDistance(d);
+  if (autoBrakeEnabled && drive::updateBrake(brake, valid ? d : -1, now, BRAKE_ON_CM, BRAKE_OFF_CM, BRAKE_LOST_MS)) {
+    setBrake(brake.on);
+  }
+  if (valid) {
     distanceFails = 0;
     lastDistanceCm = d;
     if (d != lastSentDistance) {
@@ -124,10 +152,21 @@ void onDriveWritten(BLEDevice, BLECharacteristic c) {
   }
 }
 
+void onConfigWritten(BLEDevice, BLECharacteristic c) {
+  if (c.valueLength() < 1) return;
+  autoBrakeEnabled = (c.value()[0] & 1) != 0;
+  Serial.println(autoBrakeEnabled ? "config: 自動ブレーキ ON" : "config: 自動ブレーキ OFF");
+  if (!autoBrakeEnabled && brake.on) {
+    brake.on = false;
+    setBrake(false);
+  }
+}
+
 void onConnect(BLEDevice central) {
   connected = true;
   lastSentDistance = -1;
   rxCount = 0;
+  if (brake.on) sendEvent(drive::EVENT_BRAKE, 1);   // つないだ時点でブレーキ中なら知らせる
   digitalWrite(LED_BUILTIN, HIGH);
   Serial.print("connected: ");
   Serial.println(central.address());
@@ -152,6 +191,8 @@ void setup() {
   for (uint8_t p : outs) pinMode(p, OUTPUT);
   pinMode(PIN_ECHO, INPUT);
   stopMotors();
+  matrix.begin();
+  showFace(millis());
 
   if (!BLE.begin()) {
     // UNO R4 は起動直後の表示を取りこぼすので、2 秒ごとに繰り返し表示＋LED 点滅
@@ -168,9 +209,13 @@ void setup() {
   BLE.setAdvertisedService(carService);
   carService.addCharacteristic(driveChar);
   carService.addCharacteristic(eventChar);
+  carService.addCharacteristic(configChar);
   BLE.addService(carService);
+  uint8_t cfg = autoBrakeEnabled ? 1 : 0;
+  configChar.writeValue(&cfg, 1);
 
   driveChar.setEventHandler(BLEWritten, onDriveWritten);
+  configChar.setEventHandler(BLEWritten, onConfigWritten);
   BLE.setEventHandler(BLEConnected, onConnect);
   BLE.setEventHandler(BLEDisconnected, onDisconnect);
   BLE.advertise();
@@ -189,7 +234,7 @@ void printStatus(unsigned long now) {
   if (now - lastStatusMs < 1000) return;
   lastStatusMs = now;
   bool failsafe = now - lastCmdMs >= FAILSAFE_MS;
-  int sp = failsafe ? 0 : cmdSpeed;
+  int sp = failsafe ? 0 : drive::gateForward(cmdSpeed, brake.on);
   int st = failsafe ? 0 : cmdSteer;
   drive::Wheels w = drive::mix(sp, st);
   Serial.print("[rx/sec] "); Serial.print(rxCount);
@@ -202,27 +247,47 @@ void printStatus(unsigned long now) {
   else if (lastDistanceCm < 0) Serial.print("---");
   else { Serial.print(lastDistanceCm); Serial.print("cm"); }
   if (failsafe) Serial.print("  [FAILSAFE 停止中]");
+  if (brake.on) Serial.print("  [自動ブレーキ]");
+  if (!autoBrakeEnabled) Serial.print("  (自動ブレーキ OFF)");
   Serial.println();
   rxCount = 0;
+}
+
+// LED マトリクス: 状態が変わったとき（と点滅の切り替わり）だけ描き直す
+void showFace(unsigned long now) {
+  bool failsafe = now - lastCmdMs >= FAILSAFE_MS;
+  int sp = failsafe ? 0 : drive::gateForward(cmdSpeed, brake.on);
+  int st = failsafe ? 0 : cmdSteer;
+  drive::Face f = drive::chooseFace(connected, failsafe, brake.on, sp, st);
+  bool blinkOff = false;
+  if (f == drive::FACE_WAIT) blinkOff = (now / 500) % 2;        // 接続待ちはゆっくり点滅
+  if (f == drive::FACE_BRAKE) blinkOff = (now / 150) % 2;       // 自動ブレーキは速く点滅
+  int key = f + (blinkOff ? 100 : 0);
+  if (key == shownFace) return;
+  shownFace = key;
+  uint8_t frame[8][12];
+  faces::drawFace(f, blinkOff, MATRIX_USB_REAR, frame);
+  matrix.renderBitmap(frame, 8, 12);
 }
 
 void loop() {
   BLE.poll();
   unsigned long now = millis();
 
-  // 1) フェイルセーフ（0.5 秒指令なし or 未接続 → 停止）
+  // 1) フェイルセーフ（0.5 秒指令なし or 未接続 → 停止）。自動ブレーキ中は前進だけ止める
   if (connected && now - lastCmdMs < FAILSAFE_MS) {
-    setMotors(cmdSpeed, cmdSteer);
+    setMotors(drive::gateForward(cmdSpeed, brake.on), cmdSteer);
   } else {
     stopMotors();
   }
 
-  // 2) 距離
+  // 2) 距離（自動ブレーキの判定もここ）
   if (USE_ULTRASONIC && now - lastDistanceMs >= DISTANCE_INTERVAL_MS) {
     lastDistanceMs = now;
-    updateDistance();
+    updateDistance(now);
   }
 
-  // 3) 状態表示
+  // 3) LED マトリクスと状態表示
+  showFace(now);
   printStatus(now);
 }

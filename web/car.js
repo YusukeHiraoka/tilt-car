@@ -1,6 +1,6 @@
 // スマホ傾き操作ラジコン — 操作画面（仕様書 最新版 5 章・6 章）
 import {
-  SERVICE_UUID, CAR_NAME, DRIVE_UUID, EVENT_UUID,
+  SERVICE_UUID, CAR_NAME, DRIVE_UUID, EVENT_UUID, CONFIG_UUID, encodeConfig, gateForward,
   tiltToDrive, mix, encodeDrive, decodeEvent, beepIntervalMs, warnLevel, DRIVE,
 } from "./protocol.js";
 
@@ -11,7 +11,7 @@ const canVibrate = typeof navigator.vibrate === "function"; // Android Chrome �
 const $ = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
   "support", "conn", "btnConnect", "btnCalib", "btnDisconnect", "btnReconnect", "btnStop",
-  "lostBanner", "nearBanner", "nearCm", "nearMsg", "btnSound", "sndState",
+  "lostBanner", "nearBanner", "nearCm", "nearMsg", "autoBrake", "brakeState", "btnSound", "sndState",
   "dot", "barL", "barR", "valL", "valR", "speed", "steer", "dist",
   "maxSpeed", "maxVal", "chart", "log", "btnCsv",
 ].map((id) => [id, $(id)]));
@@ -24,6 +24,9 @@ let offset = { beta: 0, gamma: 0 };
 let sensorOn = false;
 let stopped = false;
 let distance = null;     // cm。null = 不明
+let configChar = null;   // 自動ブレーキの ON/OFF を送る口（古い車プログラムには無い）
+let brakeOn = false;     // 車から「自動ブレーキ作動中」と通知されている
+ui.autoBrake.checked = localStorage.getItem("autoBrake") !== "0";
 let audio = null;
 let current = { speed: 0, steer: 0 };
 const logRows = [];      // {t, speed, steer, dist, event}
@@ -101,6 +104,14 @@ async function connectGatt() {
   eventChar.removeEventListener("characteristicvaluechanged", onEvent);
   eventChar.addEventListener("characteristicvaluechanged", onEvent);
   await eventChar.startNotifications();
+  try {
+    configChar = await service.getCharacteristic(CONFIG_UUID);
+    await sendConfig();
+  } catch {
+    configChar = null;   // 古い車プログラム（自動ブレーキなし）
+    log("この車プログラムは自動ブレーキに対応していません（rc_car を書き込み直してください）");
+  }
+  ui.autoBrake.disabled = !configChar;
 
   setConn("接続中", "on");
   ui.lostBanner.hidden = true;
@@ -127,7 +138,9 @@ ui.btnDisconnect.addEventListener("click", () => device?.gatt?.connected && devi
 
 function onDisconnected() {
   driveChar = null;
+  configChar = null;
   distance = null;
+  setBrakeOn(false);
   setConn("接続切れ", "lost");
   document.body.classList.add("lost");
   ui.lostBanner.hidden = false;
@@ -148,6 +161,7 @@ function onEvent(e) {
   const ev = decodeEvent(e.target.value);
   if (!ev) return;
   if (ev.type === "distance") onDistance(ev.cm);   // 種類 1（衝突）はバンパー廃止により来ない
+  else if (ev.type === "brake") onBrake(ev.on);
 }
 
 function onDistance(cm) {
@@ -158,8 +172,42 @@ function onDistance(cm) {
   ui.nearBanner.classList.toggle("danger", level === "danger");
   if (level) {
     ui.nearCm.textContent = cm;
-    ui.nearMsg.textContent = level === "danger" ? "⚠ 危険！" : "注意！";
+    ui.nearMsg.textContent = brakeOn ? "⛔ 自動ブレーキ" : level === "danger" ? "⚠ 危険！" : "注意！";
   }
+}
+
+// ---------------- 自動ブレーキ ----------------
+async function sendConfig() {
+  if (!configChar) return;
+  await configChar.writeValue(encodeConfig({ autoBrake: ui.autoBrake.checked }));
+}
+
+ui.autoBrake.addEventListener("change", async () => {
+  localStorage.setItem("autoBrake", ui.autoBrake.checked ? "1" : "0");
+  try {
+    await sendConfig();
+    log(`自動ブレーキ: ${ui.autoBrake.checked ? "ON" : "OFF"}`);
+  } catch (e) {
+    log(`自動ブレーキの設定を送れませんでした: ${e.message}`);
+  }
+  if (!ui.autoBrake.checked) setBrakeOn(false);
+});
+
+function onBrake(on) {
+  setBrakeOn(on);
+  addLog(on ? "brake" : "brake-off");
+  log(on ? "自動ブレーキ作動（前進を止めました。後退・旋回はできます）" : "自動ブレーキ解除");
+  if (on) {
+    tone(600, 0.12, "square", 0, 0.35);
+    tone(450, 0.2, "square", 0.13, 0.35);
+    if (canVibrate) navigator.vibrate([200, 80, 200]);
+  }
+}
+
+function setBrakeOn(on) {
+  brakeOn = on;
+  ui.brakeState.hidden = !on;
+  onDistance(distance);   // 黄色・赤の表示の文言を更新
 }
 
 // ---------------- 効果音 ----------------
@@ -290,10 +338,12 @@ function render() {
   const dy = Math.max(-1, Math.min(1, (raw.beta - offset.beta) / DRIVE.maxTiltDeg));
   ui.dot.style.transform = `translate(${dx * 64}px, ${dy * 64}px)`;
 
-  const w = mix(current.speed, current.steer);
+  // 自動ブレーキ中は、車と同じように前進を 0 にして表示する
+  const sp = gateForward(current.speed, brakeOn);
+  const w = mix(sp, current.steer);
   setBar(ui.barL, ui.valL, w.left);
   setBar(ui.barR, ui.valR, w.right);
-  ui.speed.textContent = current.speed;
+  ui.speed.textContent = sp;
   ui.steer.textContent = current.steer;
 }
 
@@ -338,6 +388,12 @@ function drawChart() {
   ctx.strokeStyle = "#f08c00"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
   ctx.beginPath(); ctx.moveTo(0, yWarn); ctx.lineTo(W, yWarn); ctx.stroke();
   ctx.setLineDash([]);
+  // 自動ブレーキが作動した時刻に赤い縦線
+  ctx.strokeStyle = "#d00"; ctx.lineWidth = 2;
+  for (const r of rows) {
+    if (r.event !== "brake") continue;
+    ctx.beginPath(); ctx.moveTo(x(r.t), 0); ctx.lineTo(x(r.t), H); ctx.stroke();
+  }
 }
 
 ui.btnCsv.addEventListener("click", () => {

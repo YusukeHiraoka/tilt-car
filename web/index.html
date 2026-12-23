@@ -42,13 +42,15 @@
     </section>
 
     <label class="max">最高速度 <input id="maxSpeed" type="range" min="30" max="100" step="10" value="60"> <b id="maxVal">60</b>%</label>
+    <label class="toggle"><input id="autoBrake" type="checkbox" checked> 自動ブレーキ（前方 12cm で停止）
+      <span id="brakeState" class="brakeState" hidden>作動中</span></label>
 
     <button id="btnStop" class="stop">STOP</button>
 
     <details>
       <summary>走行ログ</summary>
       <canvas id="chart" width="600" height="200"></canvas>
-      <p class="note">青=速度、橙=距離(0〜100cm)、点線=40cm（これより近いと警告音）。直近 30 秒。</p>
+      <p class="note">青=速度、橙=距離(0〜100cm)、点線=40cm（これより近いと警告音）、赤線=自動ブレーキ作動。直近 30 秒。</p>
       <button id="btnCsv" class="small">CSV を保存</button>
       <pre id="log"></pre>
     </details>

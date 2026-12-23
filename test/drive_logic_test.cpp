@@ -42,6 +42,27 @@ int main() {
   // validDistance
   assert(!validDistance(0) && !validDistance(1) && validDistance(2) && validDistance(400) && !validDistance(401));
 
+  // 自動ブレーキ: 12cm 未満で作動、16cm 以上で解除、2 秒測れなければ解除
+  Brake b;
+  assert(!updateBrake(b, 30, 0, 12, 16, 2000) && !b.on);
+  assert(updateBrake(b, 11, 100, 12, 16, 2000) && b.on);      // 作動
+  assert(!updateBrake(b, 14, 200, 12, 16, 2000) && b.on);     // 12〜16cm の間は作動したまま
+  assert(!updateBrake(b, -1, 1000, 12, 16, 2000) && b.on);    // 少し測れなくても作動したまま
+  assert(updateBrake(b, 16, 1100, 12, 16, 2000) && !b.on);    // 離れたら解除
+  updateBrake(b, 5, 1200, 12, 16, 2000);
+  assert(updateBrake(b, -1, 3300, 12, 16, 2000) && !b.on);    // 2 秒以上測れなければ解除
+  assert(gateForward(50, true) == 0 && gateForward(-50, true) == -50 && gateForward(50, false) == 50);
+
+  // LED マトリクスの表示
+  assert(chooseFace(false, false, false, 50, 0) == FACE_WAIT);
+  assert(chooseFace(true, true, false, 50, 0) == FACE_LOST);
+  assert(chooseFace(true, false, false, 0, 0) == FACE_SMILE);
+  assert(chooseFace(true, false, true, 0, 0) == FACE_BRAKE);
+  assert(chooseFace(true, false, false, 40, 10) == FACE_FWD);
+  assert(chooseFace(true, false, false, -40, 10) == FACE_BACK);
+  assert(chooseFace(true, false, false, 10, -40) == FACE_LEFT);
+  assert(chooseFace(true, false, false, 0, 30) == FACE_RIGHT);
+
   std::puts("drive_logic: all tests passed");
   return 0;
 }

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   clamp, toTilt, encodeTilt, decodeTilt,
-  angleToPower, tiltToDrive, mix, encodeDrive, decodeDrive, decodeEvent, beepIntervalMs, warnLevel, NO_DISTANCE,
+  angleToPower, tiltToDrive, mix, encodeDrive, decodeDrive, decodeEvent, beepIntervalMs, warnLevel, encodeConfig, gateForward, NO_DISTANCE,
 } from "../web/protocol.js";
 
 const enc = (s) => new TextEncoder().encode(s);
@@ -72,8 +72,18 @@ test("event: 1 バイト目が種類、続く 2 バイトが値（リトルエ�
   assert.deepEqual(decodeEvent(view([2, 0xff, 0xff])), { type: "distance", cm: null });
   assert.deepEqual(decodeEvent(view([1, 3, 0])), { type: "collision", left: true, right: true });
   assert.deepEqual(decodeEvent(view([1, 2, 0])), { type: "collision", left: false, right: true });
+  assert.deepEqual(decodeEvent(view([3, 1, 0])), { type: "brake", on: true });
+  assert.deepEqual(decodeEvent(view([3, 0, 0])), { type: "brake", on: false });
   assert.equal(decodeEvent(view([9, 0, 0])), null);
   assert.equal(decodeEvent(view([1, 0])), null);
+});
+
+test("自動ブレーキ: config は 1 バイト、ブレーキ中は前進だけ 0", () => {
+  assert.deepEqual([...encodeConfig({ autoBrake: true })], [1]);
+  assert.deepEqual([...encodeConfig({ autoBrake: false })], [0]);
+  assert.equal(gateForward(50, true), 0);
+  assert.equal(gateForward(-50, true), -50);
+  assert.equal(gateForward(50, false), 50);
 });
 
 test("接近警告: 40cm 以上・測定不能は鳴らさない、近いほど短い間隔", () => {

@@ -39,6 +39,10 @@ body.car .meters { flex: 1; font-size: .9rem; }
 .kv { margin: 3px 0; }
 .max { display: flex; align-items: center; gap: 6px; font-size: .9rem; }
 .max input { flex: 1; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: .9rem; margin: 4px 0 10px; }
+.toggle input { width: 22px; height: 22px; }
+.brakeState { margin-left: auto; background: #b00020; color: #fff; border-radius: 6px; padding: 2px 8px; font-weight: 700; white-space: nowrap; }
+.brakeState[hidden] { display: none; }
 .stop { width: 100%; margin-top: 12px; padding: 26px; font-size: 1.8rem; font-weight: 700; background: #d61f1f; }
 .stop.resume { background: #16a34a; }
 .small { padding: 8px 12px; font-size: .85rem; }

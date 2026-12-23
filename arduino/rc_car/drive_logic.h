@@ -43,6 +43,7 @@ inline bool decodeDrive(const uint8_t* data, int len, int& speed, int& steer) {
 enum EventType : uint8_t {
   EVENT_COLLISION = 1,   // 未使用（バンパースイッチ廃止）。番号は互換のため予約
   EVENT_DISTANCE = 2,    // 値: 距離 cm（NO_DISTANCE = 測定できない／遠い）
+  EVENT_BRAKE = 3,       // 値: 1 = 自動ブレーキ作動、0 = 解除
 };
 const uint16_t NO_DISTANCE = 0xFFFF;
 const int EVENT_LEN = 3;
@@ -55,5 +56,43 @@ inline void encodeEvent(uint8_t type, uint16_t value, uint8_t out[EVENT_LEN]) {
 
 // 超音波の測定値が使えるか（タイムアウト=0、範囲外は異常値として捨てる）
 inline bool validDistance(long cm) { return cm >= 2 && cm <= 400; }
+
+// ---- 自動ブレーキ ----
+// 前方が onCm 未満になったら作動し、offCm 以上に離れるまで解除しない（境目でガタガタしないように差をつける）。
+// 長い間（lostMs）測れないときは「前に何もない（遠い）」とみなして解除する。
+struct Brake {
+  bool on = false;
+  unsigned long lastValidMs = 0;
+};
+
+// cm: 今回測れた距離（測れなかったときは -1）。状態が変わったら true を返す
+inline bool updateBrake(Brake& b, long cm, unsigned long now, int onCm, int offCm, unsigned long lostMs) {
+  bool prev = b.on;
+  if (cm >= 0) {
+    b.lastValidMs = now;
+    if (!b.on && cm < onCm) b.on = true;
+    else if (b.on && cm >= offCm) b.on = false;
+  } else if (b.on && now - b.lastValidMs >= lostMs) {
+    b.on = false;
+  }
+  return b.on != prev;
+}
+
+// 自動ブレーキ中は前進だけ止める（後退・その場旋回はできるので、壁から離れられる）
+inline int gateForward(int speed, bool brake) { return (brake && speed > 0) ? 0 : speed; }
+
+// ---- LED マトリクスの表示 ----
+enum Face : uint8_t { FACE_WAIT, FACE_SMILE, FACE_FWD, FACE_BACK, FACE_LEFT, FACE_RIGHT, FACE_LOST, FACE_BRAKE };
+
+// speed は自動ブレーキを反映したあとの値
+inline Face chooseFace(bool connected, bool failsafe, bool brake, int speed, int steer) {
+  if (!connected) return FACE_WAIT;          // 接続待ち
+  if (failsafe) return FACE_LOST;            // 指令が届かず停止中
+  int as = speed < 0 ? -speed : speed;
+  int at = steer < 0 ? -steer : steer;
+  if (as == 0 && at == 0) return brake ? FACE_BRAKE : FACE_SMILE;
+  if (at > as) return steer > 0 ? FACE_RIGHT : FACE_LEFT;
+  return speed > 0 ? FACE_FWD : FACE_BACK;
+}
 
 }  // namespace drive

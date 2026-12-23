@@ -10,7 +10,8 @@ export const DEVICE_NAME_PREFIX = "TiltBot";
 export const CAR_NAME = "TiltCar";
 export const DRIVE_UUID = "7a1e0003-5c2b-4f3e-9d6a-1b2c3d4e5f60"; // drive: 書き込み 2 バイト [速度, 操舵] (int8)
 export const EVENT_UUID = "7a1e0004-5c2b-4f3e-9d6a-1b2c3d4e5f60"; // event: 通知 3 バイト [種類, 値(uint16 LE)]
-export const EVENT = { COLLISION: 1, DISTANCE: 2 };   // COLLISION はバンパー廃止により未使用（番号は予約）
+export const CONFIG_UUID = "7a1e0005-5c2b-4f3e-9d6a-1b2c3d4e5f60"; // config: 書き込み 1 バイト（bit0 = 自動ブレーキ）
+export const EVENT = { COLLISION: 1, DISTANCE: 2, BRAKE: 3 };   // COLLISION はバンパー廃止により未使用（番号は予約）
 export const NO_DISTANCE = 0xffff;
 
 // 仕様書 5-1, 5-2
@@ -85,14 +86,25 @@ export function decodeDrive(bytes) {
 }
 
 // event: DataView（characteristicvaluechanged の value）→ イベント
-//   { type: "collision", left, right } | { type: "distance", cm }（cm=null は測定不能）| null
+//   { type: "collision", left, right } | { type: "distance", cm }（cm=null は測定不能）| { type: "brake", on } | null
 export function decodeEvent(view) {
   if (!view || view.byteLength < 3) return null;
   const type = view.getUint8(0);
   const value = view.getUint16(1, true);
   if (type === EVENT.COLLISION) return { type: "collision", left: !!(value & 1), right: !!(value & 2) };
   if (type === EVENT.DISTANCE) return { type: "distance", cm: value === NO_DISTANCE ? null : value };
+  if (type === EVENT.BRAKE) return { type: "brake", on: value !== 0 };
   return null;
+}
+
+// config: 1 バイト。bit0 = 自動ブレーキを使う
+export function encodeConfig({ autoBrake }) {
+  return new Uint8Array([autoBrake ? 1 : 0]);
+}
+
+// 自動ブレーキ中は前進だけ止める（Arduino の drive::gateForward と同じ。画面のメーター用）
+export function gateForward(speed, brake) {
+  return brake && speed > 0 ? 0 : speed;
 }
 
 // 距離 → 警告の段階。null = 警告なし / "caution" = 注意 / "danger" = 危険
