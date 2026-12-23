@@ -12,7 +12,7 @@
   安全装置:
     - 0.5 秒間指令が来ない / Bluetooth 切断 → 停止
     - 自動ブレーキ: 前方が「停止距離」未満で前進だけ止める（後退・旋回は可）。停止距離は速さに応じて
-      15cm（ゆっくり）〜 50cm（全速）。停止距離 + 5cm 以上離れると解除
+      10cm（ゆっくり）〜 25cm（全速）。停止距離 + 5cm 以上離れると解除
     - 止めるときはモーターにブレーキをかける（電気を切るだけだと惰性で進むため）
     - 超音波はタイムアウト付きで測り、異常値は捨てる（40cm 未満の警告音はスマホ側で鳴らす）
   表示: 基板の LED マトリクスに、接続待ち・笑顔（停止）・矢印（進む向き）・×（指令途絶）・！（自動ブレーキ）
@@ -45,9 +45,10 @@ const int DISTANCE_FAIL_LIMIT = 5;             // 5 回続けて測れなけれ�
 const bool DEBUG_PRINT = true;                 // 1 秒ごとに状態をシリアルモニタへ表示（本番で邪魔なら false）
 
 // 自動ブレーキの停止距離 = BRAKE_BASE_CM + BRAKE_EXTRA_AT_FULL_CM × 速度/100
-//   （速度 30 で約 26cm、60 で約 36cm、100 で 50cm）。まだぶつかるなら、どちらかを大きくする
-const int BRAKE_BASE_CM = 15;
-const int BRAKE_EXTRA_AT_FULL_CM = 35;
+//   （速度 30 で約 14cm、60 で 19cm、100 で 25cm）。まだぶつかるなら、どちらかを大きくする
+//   変えたら web/protocol.js の brakeBaseCm / brakeExtraAtFullCm も同じ値にする（画面の表示用）
+const int BRAKE_BASE_CM = 10;
+const int BRAKE_EXTRA_AT_FULL_CM = 15;
 const int BRAKE_RELEASE_MARGIN_CM = 5;   // 停止距離 + この値 以上離れたら解除
 const unsigned long BRAKE_LOST_MS = 2000;   // この間ずっと測れなければ「前に何もない」とみなして解除
 const bool MATRIX_USB_REAR = true;     // UNO の USB-C を後ろ向きに載せた場合 true。矢印が逆向きなら false

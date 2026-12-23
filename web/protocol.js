@@ -20,8 +20,8 @@ export const DRIVE = {
   maxTiltDeg: 30,    // ±30° で最大
   approachCm: 40,    // 40cm 未満で接近警告（注意）
   dangerCm: 15,      // 15cm 未満は「危険」（音と表示が強くなる）
-  brakeBaseCm: 15,   // 自動ブレーキの停止距離（rc_car.ino の BRAKE_BASE_CM と同じ値にする）
-  brakeExtraAtFullCm: 35,   // 全速のときに足す距離（BRAKE_EXTRA_AT_FULL_CM と同じ値にする）
+  brakeBaseCm: 10,   // 自動ブレーキの停止距離（rc_car.ino の BRAKE_BASE_CM と同じ値にする）
+  brakeExtraAtFullCm: 15,   // 全速のときに足す距離（BRAKE_EXTRA_AT_FULL_CM と同じ値にする）
 };
 
 export const LIMIT = 90;

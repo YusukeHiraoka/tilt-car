@@ -87,10 +87,10 @@ test("自動ブレーキ: config は 1 バイト、ブレーキ中は前進だ�
 });
 
 test("自動ブレーキの停止距離: 速いほど遠くで止める（Arduino と同じ計算）", () => {
-  assert.equal(brakeDistanceCm(0), 15);
-  assert.equal(brakeDistanceCm(-60), 15);
-  assert.equal(brakeDistanceCm(60), 36);
-  assert.equal(brakeDistanceCm(100), 50);
+  assert.equal(brakeDistanceCm(0), 10);
+  assert.equal(brakeDistanceCm(-60), 10);
+  assert.equal(brakeDistanceCm(60), 19);
+  assert.equal(brakeDistanceCm(100), 25);
 });
 
 test("接近警告: 40cm 以上・測定不能は鳴らさない、近いほど短い間隔", () => {
