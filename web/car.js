@@ -1,7 +1,7 @@
 // スマホ傾き操作ラジコン — 操作画面（仕様書 最新版 5 章・6 章）
 import {
   SERVICE_UUID, CAR_NAME, DRIVE_UUID, EVENT_UUID,
-  tiltToDrive, mix, encodeDrive, decodeEvent, beepIntervalMs, DRIVE,
+  tiltToDrive, mix, encodeDrive, decodeEvent, beepIntervalMs, warnLevel, DRIVE,
 } from "./protocol.js";
 
 const SEND_INTERVAL_MS = 50;   // 20 回/秒。車は 0.5 秒届かないと止まるので、変化がなくても送り続ける
@@ -11,7 +11,7 @@ const canVibrate = typeof navigator.vibrate === "function"; // Android Chrome �
 const $ = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
   "support", "conn", "btnConnect", "btnCalib", "btnDisconnect", "btnReconnect", "btnStop",
-  "lostBanner", "nearBanner", "nearCm", "btnSound", "sndState",
+  "lostBanner", "nearBanner", "nearCm", "nearMsg", "btnSound", "sndState",
   "dot", "barL", "barR", "valL", "valR", "speed", "steer", "dist",
   "maxSpeed", "maxVal", "chart", "log", "btnCsv",
 ].map((id) => [id, $(id)]));
@@ -153,9 +153,13 @@ function onEvent(e) {
 function onDistance(cm) {
   distance = cm;
   ui.dist.textContent = cm == null ? "--" : cm;
-  const near = cm != null && cm < DRIVE.approachCm;
-  ui.nearBanner.hidden = !near;
-  if (near) ui.nearCm.textContent = cm;
+  const level = warnLevel(cm);
+  ui.nearBanner.hidden = !level;
+  ui.nearBanner.classList.toggle("danger", level === "danger");
+  if (level) {
+    ui.nearCm.textContent = cm;
+    ui.nearMsg.textContent = level === "danger" ? "⚠ 危険！" : "注意！";
+  }
 }
 
 // ---------------- 効果音 ----------------
@@ -188,8 +192,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) setT
 
 ui.btnSound.addEventListener("click", () => {
   unlockAudio();
-  // 遠い → 近い の 3 段階を鳴らして、警告音の聞こえ方を確かめる
-  [0, 400, 650, 800, 880, 960].forEach((ms) => setTimeout(() => tone(1320, 0.06), ms));
+  // 注意 → 危険 → 連続 の順に鳴らして、警告音の聞こえ方を確かめる
+  [0, 600, 1200].forEach((ms) => setTimeout(() => alarm("caution"), ms));
+  [1700, 1950, 2200, 2450].forEach((ms) => setTimeout(() => alarm("danger"), ms));
+  for (let ms = 2800; ms < 3600; ms += 60) setTimeout(() => alarm("danger"), ms);
   setTimeout(() => {
     if (audio?.state !== "running") {
       setNote("音を出せませんでした。iPhone の消音スイッチをオフにして、音量を上げてから、もう一度押してください。");
@@ -203,25 +209,38 @@ function setNote(msg) {
   ui.support.classList.remove("error");
 }
 
-function tone(freq, sec) {
+function tone(freq, sec, type = "square", at = 0, vol = 0.3) {
   if (!audio || audio.state !== "running") return;
+  const t0 = audio.currentTime + at;
   const o = audio.createOscillator();
   const g = audio.createGain();
   o.frequency.value = freq;
-  o.type = "square";
-  g.gain.setValueAtTime(0.3, audio.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + sec);
+  o.type = type;
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.setValueAtTime(vol, t0 + sec * 0.7);          // 最後だけ素早く消す（プツッという音を防ぐ）
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + sec);
   o.connect(g).connect(audio.destination);
-  o.start();
-  o.stop(audio.currentTime + sec);
+  o.start(t0);
+  o.stop(t0 + sec);
 }
 
-// 接近警告: 20cm 未満でピッという音と弱い振動を繰り返す。近いほど間隔が短い
+// 警告音。注意 = 「ピッ」（中くらいの高さ）、危険 = 「ピピッ」（高い 2 音・鋭い音色）
+function alarm(level) {
+  if (level === "danger") {
+    tone(2000, 0.045, "sawtooth", 0, 0.35);
+    tone(1500, 0.045, "sawtooth", 0.05, 0.35);
+  } else {
+    tone(1050, 0.09, "square", 0, 0.3);
+  }
+}
+
+// 接近警告: 40cm 未満で警告音と振動を繰り返す。近いほど間隔が短く、15cm 未満は音も表示も強くなる
 (function nearLoop() {
   const iv = driveChar ? beepIntervalMs(distance) : null;
   if (iv) {
-    tone(1320, 0.06);
-    if (canVibrate) navigator.vibrate(30);   // 弱い振動（対応端末のみ）
+    const level = warnLevel(distance);
+    alarm(level);
+    if (canVibrate) navigator.vibrate(level === "danger" ? 60 : 30);   // 振動（対応端末のみ）
     // 音に合わせて黄色の表示も点滅させる（音が出ない環境でも、間隔の変化が目で分かる）
     ui.nearBanner.classList.remove("pulse");
     void ui.nearBanner.offsetWidth;
@@ -314,7 +333,7 @@ function drawChart() {
   };
   line("#2457d6", (r) => H / 2 - (r.speed / 100) * (H / 2 - 4));
   line("#f08c00", (r) => (r.dist == null ? null : H - (Math.min(r.dist, 100) / 100) * (H - 4)));
-  // 20cm の線（これより下＝接近警告が鳴る距離）
+  // 接近警告の距離に点線（これより下＝警告音が鳴る）
   const yWarn = H - (DRIVE.approachCm / 100) * (H - 4);
   ctx.strokeStyle = "#f08c00"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
   ctx.beginPath(); ctx.moveTo(0, yWarn); ctx.lineTo(W, yWarn); ctx.stroke();

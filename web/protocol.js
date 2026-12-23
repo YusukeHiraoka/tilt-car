@@ -17,7 +17,8 @@ export const NO_DISTANCE = 0xffff;
 export const DRIVE = {
   deadzoneDeg: 5,    // ±5° 以内は停止
   maxTiltDeg: 30,    // ±30° で最大
-  approachCm: 20,    // 20cm 未満で接近警告
+  approachCm: 40,    // 40cm 未満で接近警告（注意）
+  dangerCm: 15,      // 15cm 未満は「危険」（音と表示が強くなる）
 };
 
 export const LIMIT = 90;
@@ -94,10 +95,17 @@ export function decodeEvent(view) {
   return null;
 }
 
-// 距離 → 接近警告（音・弱い振動）の間隔(ms)。近いほど短い。警告不要なら null
+// 距離 → 警告の段階。null = 警告なし / "caution" = 注意 / "danger" = 危険
+export function warnLevel(cm, { approachCm, dangerCm } = DRIVE) {
+  if (cm == null || !Number.isFinite(cm) || cm < 0 || cm >= approachCm) return null;
+  return cm < dangerCm ? "danger" : "caution";
+}
+
+// 距離 → 接近警告（音・振動）の間隔(ms)。近いほど短い。警告不要なら null
+//   40cm 近くで 700ms、15cm で約 260ms、5cm 以下で 60ms（ほぼ連続音）
 export function beepIntervalMs(cm, approachCm = DRIVE.approachCm) {
   if (cm == null || !Number.isFinite(cm) || cm < 0 || cm >= approachCm) return null;
-  const near = 3;
+  const near = 5;
   const t = Math.max(0, cm - near) / (approachCm - near);
-  return Math.round(80 + t * 520); // 80ms（ほぼ連続）〜 600ms
+  return Math.round(60 + t * 640);
 }

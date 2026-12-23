@@ -21,7 +21,7 @@
       <button id="btnReconnect">再接続</button>
     </div>
     <!-- 接近警告（仕様書 5-2） -->
-    <div id="nearBanner" class="banner near" hidden>前方 <b id="nearCm">--</b> cm　注意！</div>
+    <div id="nearBanner" class="banner near" hidden>前方 <b id="nearCm">--</b> cm　<span id="nearMsg">注意！</span></div>
 
     <section class="buttons">
       <button id="btnConnect" class="wide">接続（Bluetooth ＋ 傾きセンサー）</button>
@@ -48,7 +48,7 @@
     <details>
       <summary>走行ログ</summary>
       <canvas id="chart" width="600" height="200"></canvas>
-      <p class="note">青=速度、橙=距離(0〜100cm)、点線=20cm（これより近いと警告音）。直近 30 秒。</p>
+      <p class="note">青=速度、橙=距離(0〜100cm)、点線=40cm（これより近いと警告音）。直近 30 秒。</p>
       <button id="btnCsv" class="small">CSV を保存</button>
       <pre id="log"></pre>
     </details>

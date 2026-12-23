@@ -54,6 +54,9 @@ a { color: #2457d6; }
 .banner.near { background: #fff3c4; color: #7a5200; justify-content: center; font-size: 1.2rem; }
 .banner.near.pulse { animation: pulse .12s ease-out; }
 @keyframes pulse { 0% { background: #ffc800; } 100% { background: #fff3c4; } }
+.banner.near.danger { background: #ffd6d6; color: #a00000; font-weight: 700; }
+.banner.near.danger.pulse { animation: pulseDanger .12s ease-out; }
+@keyframes pulseDanger { 0% { background: #ff3b3b; color: #fff; } 100% { background: #ffd6d6; } }
 button.sound { background: #4b5563; padding: 10px 8px; }
 #sndState.off { color: #b00020; font-size: .8rem; }
 .banner.lost button { flex: none; white-space: nowrap; }

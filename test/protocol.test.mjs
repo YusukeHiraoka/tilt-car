@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   clamp, toTilt, encodeTilt, decodeTilt,
-  angleToPower, tiltToDrive, mix, encodeDrive, decodeDrive, decodeEvent, beepIntervalMs, NO_DISTANCE,
+  angleToPower, tiltToDrive, mix, encodeDrive, decodeDrive, decodeEvent, beepIntervalMs, warnLevel, NO_DISTANCE,
 } from "../web/protocol.js";
 
 const enc = (s) => new TextEncoder().encode(s);
@@ -76,10 +76,19 @@ test("event: 1 バイト目が種類、続く 2 バイトが値（リトルエ�
   assert.equal(decodeEvent(view([1, 0])), null);
 });
 
-test("接近警告: 20cm 以上・測定不能は鳴らさない、近いほど短い間隔", () => {
-  assert.equal(beepIntervalMs(20), null);
+test("接近警告: 40cm 以上・測定不能は鳴らさない、近いほど短い間隔", () => {
+  assert.equal(beepIntervalMs(40), null);
   assert.equal(beepIntervalMs(-1), null);
   assert.equal(beepIntervalMs(null), null);
-  assert.ok(beepIntervalMs(5) < beepIntervalMs(15));
-  assert.equal(beepIntervalMs(2), 80);
+  assert.ok(beepIntervalMs(10) < beepIntervalMs(30));
+  assert.equal(beepIntervalMs(3), 60);
+  assert.ok(beepIntervalMs(39) >= 650);
+});
+
+test("警告の段階: 40cm 未満で注意、15cm 未満で危険", () => {
+  assert.equal(warnLevel(40), null);
+  assert.equal(warnLevel(null), null);
+  assert.equal(warnLevel(39), "caution");
+  assert.equal(warnLevel(15), "caution");
+  assert.equal(warnLevel(14), "danger");
 });
