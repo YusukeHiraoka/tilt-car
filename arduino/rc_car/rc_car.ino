@@ -5,18 +5,16 @@
 
   BLE（仕様書 6 章）: 独自サービス 1 つに、キャラクタリスティック 2 つ
     drive  スマホ → 車  書き込み  2 バイト: 速度, 操舵（各 int8, -100〜100）。両方 0 で停止
-    event  車 → スマホ  通知      3 バイト: 種類(1=衝突, 2=距離), 値(uint16 LE)
-                                   衝突の値 = 1:左 2:右 3:両方 / 距離の値 = cm（0xFFFF=測定不能）
+    event  車 → スマホ  通知      3 バイト: 種類(2=距離), 値(uint16 LE)
+                                   距離の値 = cm（0xFFFF=測定不能）。種類 1（衝突）はバンパー廃止により未使用
   安全装置:
     - 0.5 秒間指令が来ない / Bluetooth 切断 → 停止
-    - バンパーが押される → 停止し、1 秒間は再検知しない＆前進禁止（後退は可）
-    - 超音波はタイムアウト付きで測り、異常値は捨てる
+    - 超音波はタイムアウト付きで測り、異常値は捨てる（20cm 未満の警告はスマホ側で鳴らす）
 
   必要ライブラリ: ArduinoBLE
   ピン割当（仕様書 7-4）:
     左モーター  ENA:D5  IN1:D4  IN2:D7
     右モーター  ENB:D6  IN3:D8  IN4:D12
-    バンパー    左:D2   右:D3   （INPUT_PULLUP。COM→GND、NO→ピン。押すと LOW）
     超音波      TRIG:D10  ECHO:D11
 */
 #include <ArduinoBLE.h>
@@ -25,7 +23,6 @@
 // ---------------- 設定（実機に合わせて調整）----------------
 const uint8_t PIN_ENA = 5, PIN_IN1 = 4, PIN_IN2 = 7;    // 左
 const uint8_t PIN_ENB = 6, PIN_IN3 = 8, PIN_IN4 = 12;   // 右
-const uint8_t PIN_BUMPER_L = 2, PIN_BUMPER_R = 3;
 const uint8_t PIN_TRIG = 10, PIN_ECHO = 11;
 
 const bool LEFT_REVERSED = false;   // 前進させたのに後ろに回る側を true にする
@@ -34,7 +31,6 @@ const int MIN_PWM = 90;             // これ未満だとモーターが唸る�
 const bool USE_ULTRASONIC = true;   // HC-SR04 を付けていなければ false
 
 const unsigned long FAILSAFE_MS = 500;
-const unsigned long COLLISION_LOCK_MS = 1000;
 const unsigned long DISTANCE_INTERVAL_MS = 100;
 const unsigned long ECHO_TIMEOUT_US = 25000;   // 約 4m。これ以上待たない（固まる互換品対策）
 const int DISTANCE_FAIL_LIMIT = 5;             // 5 回続けて測れなければ「測定不能」を通知
@@ -50,8 +46,6 @@ BLECharacteristic eventChar("7a1e0004-5c2b-4f3e-9d6a-1b2c3d4e5f60",
 // ---------------- 状態 ----------------
 int cmdSpeed = 0, cmdSteer = 0;
 unsigned long lastCmdMs = 0;
-unsigned long collisionAtMs = 0;
-bool collisionLock = false;
 bool connected = false;
 unsigned long lastDistanceMs = 0;
 long lastSentDistance = -1;
@@ -156,8 +150,6 @@ void setup() {
 
   uint8_t outs[] = {PIN_ENA, PIN_IN1, PIN_IN2, PIN_ENB, PIN_IN3, PIN_IN4, PIN_TRIG, LED_BUILTIN};
   for (uint8_t p : outs) pinMode(p, OUTPUT);
-  pinMode(PIN_BUMPER_L, INPUT_PULLUP);
-  pinMode(PIN_BUMPER_R, INPUT_PULLUP);
   pinMode(PIN_ECHO, INPUT);
   stopMotors();
 
@@ -197,7 +189,7 @@ void printStatus(unsigned long now) {
   if (now - lastStatusMs < 1000) return;
   lastStatusMs = now;
   bool failsafe = now - lastCmdMs >= FAILSAFE_MS;
-  int sp = failsafe ? 0 : drive::gateSpeed(cmdSpeed, collisionLock);
+  int sp = failsafe ? 0 : cmdSpeed;
   int st = failsafe ? 0 : cmdSteer;
   drive::Wheels w = drive::mix(sp, st);
   Serial.print("[rx/sec] "); Serial.print(rxCount);
@@ -210,7 +202,6 @@ void printStatus(unsigned long now) {
   else if (lastDistanceCm < 0) Serial.print("---");
   else { Serial.print(lastDistanceCm); Serial.print("cm"); }
   if (failsafe) Serial.print("  [FAILSAFE 停止中]");
-  if (collisionLock) Serial.print("  [衝突ロック]");
   Serial.println();
   rxCount = 0;
 }
@@ -219,35 +210,19 @@ void loop() {
   BLE.poll();
   unsigned long now = millis();
 
-  // 1) バンパー（押されると LOW）。ロック中は再検知しない（チャタリング対策）
-  bool hitL = digitalRead(PIN_BUMPER_L) == LOW;
-  bool hitR = digitalRead(PIN_BUMPER_R) == LOW;
-  if ((hitL || hitR) && !collisionLock) {
-    collisionLock = true;
-    collisionAtMs = now;
-    stopMotors();
-    uint16_t side = (hitL ? 1 : 0) | (hitR ? 2 : 0);
-    sendEvent(drive::EVENT_COLLISION, side);
-    Serial.print("COLLISION side=");
-    Serial.println(side);
-  }
-  if (collisionLock && now - collisionAtMs >= COLLISION_LOCK_MS && !hitL && !hitR) {
-    collisionLock = false;
-  }
-
-  // 2) フェイルセーフ（0.5 秒指令なし or 未接続 → 停止）
+  // 1) フェイルセーフ（0.5 秒指令なし or 未接続 → 停止）
   if (connected && now - lastCmdMs < FAILSAFE_MS) {
-    setMotors(drive::gateSpeed(cmdSpeed, collisionLock), cmdSteer);
+    setMotors(cmdSpeed, cmdSteer);
   } else {
     stopMotors();
   }
 
-  // 3) 距離
+  // 2) 距離
   if (USE_ULTRASONIC && now - lastDistanceMs >= DISTANCE_INTERVAL_MS) {
     lastDistanceMs = now;
     updateDistance();
   }
 
-  // 4) 状態表示
+  // 3) 状態表示
   printStatus(now);
 }

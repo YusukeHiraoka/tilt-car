@@ -127,10 +127,6 @@
     <text x="1248" y="385">D10</text>
     <text x="1248" y="415">D11</text>
     <text x="1248" y="445">GND</text>
-    <text x="1248" y="655">D2</text>
-    <text x="1248" y="685">GND</text>
-    <text x="1248" y="765">D3</text>
-    <text x="1248" y="795">GND</text>
   </g>
 
   <!-- モバイルバッテリー -->
@@ -149,31 +145,10 @@
   <path d="M1260 410 H1320" class="w sen"/>
   <path d="M1260 440 H1320" class="w gnd"/>
 
-  <!-- ================= バンパースイッチ ================= -->
-  <g>
-    <rect x="1320" y="620" width="150" height="80" rx="8" fill="#fff7d6" stroke="#b58100" stroke-width="2"/>
-    <text x="1395" y="612" text-anchor="middle" class="t">左バンパー</text>
-    <text x="1395" y="718" text-anchor="middle" class="s">SS-5GL-FT</text>
-    <g class="s"><text x="1330" y="655">NO</text><text x="1330" y="685">COM</text></g>
-    <line x1="1400" y1="680" x2="1460" y2="640" stroke="#1d1f23" stroke-width="3"/>
-    <path d="M1260 650 H1320" class="w sen"/>
-    <path d="M1260 680 H1320" class="w gnd"/>
-  </g>
-  <g>
-    <rect x="1320" y="730" width="150" height="80" rx="8" fill="#fff7d6" stroke="#b58100" stroke-width="2"/>
-    <text x="1395" y="828" text-anchor="middle" class="s">右バンパー SS-5GL-FT</text>
-    <g class="s"><text x="1330" y="765">NO</text><text x="1330" y="795">COM</text></g>
-    <line x1="1400" y1="790" x2="1460" y2="750" stroke="#1d1f23" stroke-width="3"/>
-    <path d="M1260 760 H1320" class="w sen"/>
-    <path d="M1260 790 H1320" class="w gnd"/>
-  </g>
-  <text x="1300" y="860" class="s">NC 端子は使わない</text>
-  <text x="1300" y="878" class="s">押すと D2/D3 が LOW になる</text>
-
   <!-- 注意書き -->
   <g transform="translate(40,850)">
     <text x="0" y="0" class="note">★ GND は電池・L298N・UNO R4・センサーすべてつなぐ</text>
-    <text x="0" y="22" class="s">UNO の GND ピン（3 か所）か WAGO でまとめる</text>
+    <text x="0" y="22" class="s">UNO の GND ピン（3 か所）を使い分ける</text>
     <text x="0" y="44" class="s">★ L298N の 5V 端子には UNO の 5V をつなぐ（電池からの 5V は使わない）</text>
     <text x="0" y="66" class="s">★ 配線中は電源スイッチ OFF・USB を抜いておく</text>
   </g>

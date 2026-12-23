@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="car">
-  <div id="flash"></div>
   <main>
     <header class="top">
       <h1>Tilt Car</h1>
@@ -37,7 +36,6 @@
         <div class="meter"><span>右</span><div class="bar"><i id="barR"></i></div><b id="valR">0</b></div>
         <div class="kv">速度 <b id="speed">0</b> / 操舵 <b id="steer">0</b></div>
         <div class="kv">距離 <b id="dist">--</b> cm</div>
-        <div class="kv">衝突 <b id="hits">0</b> 回</div>
       </div>
     </section>
 
@@ -48,7 +46,7 @@
     <details>
       <summary>走行ログ</summary>
       <canvas id="chart" width="600" height="200"></canvas>
-      <p class="note">青=速度、橙=距離(0〜100cm)、赤線=衝突。直近 30 秒。</p>
+      <p class="note">青=速度、橙=距離(0〜100cm)、点線=20cm（これより近いと警告音）。直近 30 秒。</p>
       <button id="btnCsv" class="small">CSV を保存</button>
       <pre id="log"></pre>
     </details>

@@ -43,9 +43,6 @@ body.car .meters { flex: 1; font-size: .9rem; }
 .stop.resume { background: #16a34a; }
 .small { padding: 8px 12px; font-size: .85rem; }
 canvas { width: 100%; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
-#flash { position: fixed; inset: 0; background: #ff1a1a; opacity: 0; pointer-events: none; z-index: 10; }
-#flash.on { animation: flash .9s ease-out; }
-@keyframes flash { 0%, 30%, 60% { opacity: .85; } 15%, 45% { opacity: .1; } 100% { opacity: 0; } }
 body.lost main { outline: 6px solid #b00020; outline-offset: -6px; }
 a { color: #2457d6; }
 .buttons .wide { grid-column: 1 / -1; }

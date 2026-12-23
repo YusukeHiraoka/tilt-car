@@ -41,7 +41,7 @@ inline bool decodeDrive(const uint8_t* data, int len, int& speed, int& steer) {
 // ---- event（車 → スマホ、通知）----
 // 3 バイト: [0]=種類, [1..2]=値（符号なし 16 ビット、リトルエンディアン）
 enum EventType : uint8_t {
-  EVENT_COLLISION = 1,   // 値: どのスイッチか（1=左, 2=右, 3=両方）
+  EVENT_COLLISION = 1,   // 未使用（バンパースイッチ廃止）。番号は互換のため予約
   EVENT_DISTANCE = 2,    // 値: 距離 cm（NO_DISTANCE = 測定できない／遠い）
 };
 const uint16_t NO_DISTANCE = 0xFFFF;
@@ -51,12 +51,6 @@ inline void encodeEvent(uint8_t type, uint16_t value, uint8_t out[EVENT_LEN]) {
   out[0] = type;
   out[1] = (uint8_t)(value & 0xFF);
   out[2] = (uint8_t)(value >> 8);
-}
-
-// 衝突直後のロック中は前進を禁止（後退は許可して、ぶつかった物から離れられる）
-inline int gateSpeed(int speed, bool collisionLock) {
-  if (collisionLock && speed > 0) return 0;
-  return speed;
 }
 
 // 超音波の測定値が使えるか（タイムアウト=0、範囲外は異常値として捨てる）

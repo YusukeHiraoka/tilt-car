@@ -12,8 +12,8 @@ const $ = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
   "support", "conn", "btnConnect", "btnCalib", "btnDisconnect", "btnReconnect", "btnStop",
   "lostBanner", "nearBanner", "nearCm",
-  "dot", "barL", "barR", "valL", "valR", "speed", "steer", "dist", "hits",
-  "maxSpeed", "maxVal", "flash", "chart", "log", "btnCsv",
+  "dot", "barL", "barR", "valL", "valR", "speed", "steer", "dist",
+  "maxSpeed", "maxVal", "chart", "log", "btnCsv",
 ].map((id) => [id, $(id)]));
 
 // ---------------- 状態 ----------------
@@ -23,7 +23,6 @@ let raw = { beta: 0, gamma: 0 };
 let offset = { beta: 0, gamma: 0 };
 let sensorOn = false;
 let stopped = false;
-let hits = 0;
 let distance = null;     // cm。null = 不明
 let audio = null;
 let current = { speed: 0, steer: 0 };
@@ -151,20 +150,7 @@ ui.btnCalib.addEventListener("click", () => {
 function onEvent(e) {
   const ev = decodeEvent(e.target.value);
   if (!ev) return;
-  if (ev.type === "collision") onCollision(ev);
-  else if (ev.type === "distance") onDistance(ev.cm);
-}
-
-function onCollision({ left, right }) {
-  hits++;
-  ui.hits.textContent = hits;
-  flash();
-  tone(220, 0.15);
-  setTimeout(() => tone(180, 0.25), 170);
-  if (canVibrate) navigator.vibrate([400, 100, 400]);   // 強い振動（対応端末のみ）
-  const side = left && right ? "正面" : left ? "左" : "右";
-  addLog(`collision:${side}`);
-  log(`衝突！（${side}）`);
+  if (ev.type === "distance") onDistance(ev.cm);   // 種類 1（衝突）はバンパー廃止により来ない
 }
 
 function onDistance(cm) {
@@ -173,12 +159,6 @@ function onDistance(cm) {
   const near = cm != null && cm < DRIVE.approachCm;
   ui.nearBanner.hidden = !near;
   if (near) ui.nearCm.textContent = cm;
-}
-
-function flash() {
-  ui.flash.classList.remove("on");
-  void ui.flash.offsetWidth; // アニメーションを最初からやり直す
-  ui.flash.classList.add("on");
 }
 
 // ---------------- 効果音 ----------------
@@ -289,11 +269,11 @@ function drawChart() {
   };
   line("#2457d6", (r) => H / 2 - (r.speed / 100) * (H / 2 - 4));
   line("#f08c00", (r) => (r.dist == null ? null : H - (Math.min(r.dist, 100) / 100) * (H - 4)));
-  ctx.strokeStyle = "#d00"; ctx.lineWidth = 2;
-  for (const r of rows) {
-    if (!r.event.startsWith("collision")) continue;
-    ctx.beginPath(); ctx.moveTo(x(r.t), 0); ctx.lineTo(x(r.t), H); ctx.stroke();
-  }
+  // 20cm の線（これより下＝接近警告が鳴る距離）
+  const yWarn = H - (DRIVE.approachCm / 100) * (H - 4);
+  ctx.strokeStyle = "#f08c00"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(0, yWarn); ctx.lineTo(W, yWarn); ctx.stroke();
+  ctx.setLineDash([]);
 }
 
 ui.btnCsv.addEventListener("click", () => {

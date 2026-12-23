@@ -22,7 +22,7 @@
   </defs>
 
   <text x="40" y="46" style="font-size:26px;font-weight:700" fill="#1d1f23">部品の配置（二層式 2WD シャーシ）</text>
-  <text x="40" y="76" class="t">重い電池とモーター系は下段、UNO R4 とバッテリーは上段に置く。「前」＝ 超音波センサーとバンパーを付ける側。</text>
+  <text x="40" y="76" class="t">重い電池とモーター系は下段、UNO R4 とバッテリーは上段に置く。「前」＝ 超音波センサーを付ける側。</text>
 
   <!-- ================= ① 横から見た図 ================= -->
   <text x="40" y="126" class="h">① 横から見た図</text>
@@ -37,10 +37,6 @@
     <rect x="610" y="66" width="86" height="46" class="bat"/>
     <circle cx="634" cy="89" r="14" fill="#bbb"/><circle cx="672" cy="89" r="14" fill="#bbb"/>
     <text x="653" y="56" text-anchor="middle" class="s">HC-SR04</text>
-    <rect x="560" y="94" width="40" height="18" class="sw"/>
-    <path d="M590 102 L745 84" stroke="#b58100" stroke-width="4"/>
-    <text x="755" y="88" class="s">バンパーのレバー</text>
-    <text x="755" y="104" class="s">（板より前に出す）</text>
 
     <!-- 支柱 -->
     <rect x="30" y="128" width="10" height="112" fill="#999"/>
@@ -114,10 +110,6 @@
     <rect x="170" y="32" width="140" height="44" class="bat"/>
     <circle cx="210" cy="54" r="15" fill="#bbb"/><circle cx="270" cy="54" r="15" fill="#bbb"/>
     <text x="240" y="94" text-anchor="middle" class="s">HC-SR04（前端・真正面向き）</text>
-    <rect x="72" y="36" width="56" height="30" class="sw"/><path d="M100 36 L82 2" stroke="#b58100" stroke-width="4"/>
-    <text x="100" y="86" text-anchor="middle" class="s">左バンパー</text>
-    <rect x="352" y="36" width="56" height="30" class="sw"/><path d="M380 36 L398 2" stroke="#b58100" stroke-width="4"/>
-    <text x="380" y="86" text-anchor="middle" class="s">右バンパー</text>
     <circle cx="160" cy="116" r="10" fill="#fff" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="3 3"/>
     <text x="176" y="121" class="s" fill="#1d4ed8">配線を通す穴</text>
     <rect x="150" y="140" width="180" height="130" rx="6" class="uno"/>
@@ -131,8 +123,7 @@
   <g transform="translate(760,1010)">
     <text x="0" y="0" class="t">・UNO R4 は中央。USB-C を後ろ（バッテリー側）に向ける</text>
     <text x="0" y="26" class="t">・HC-SR04 は前端で真正面へ（傾くと床を測ってしまう）</text>
-    <text x="0" y="52" class="t">・バンパーは前の左右の角。レバーを板より前に出す</text>
-    <text x="0" y="78" class="t">・電源スイッチは手が届く後ろの角</text>
-    <text x="14" y="100" class="s">（電池ボックスにスイッチが付いていれば不要）</text>
+    <text x="0" y="52" class="t">・電源スイッチは手が届く後ろの角</text>
+    <text x="14" y="74" class="s">（電池ボックスにスイッチが付いていれば不要）</text>
   </g>
 </svg>

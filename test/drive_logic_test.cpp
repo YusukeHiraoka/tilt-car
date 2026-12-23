@@ -39,11 +39,6 @@ int main() {
   encodeEvent(EVENT_COLLISION, 3, e);       assert(e[0] == 1 && e[1] == 3 && e[2] == 0);
   encodeEvent(EVENT_DISTANCE, NO_DISTANCE, e); assert(e[1] == 0xFF && e[2] == 0xFF);
 
-  // gateSpeed（衝突ロック中は前進禁止、後退は可）
-  assert(gateSpeed(50, true) == 0);
-  assert(gateSpeed(-50, true) == -50);
-  assert(gateSpeed(50, false) == 50);
-
   // validDistance
   assert(!validDistance(0) && !validDistance(1) && validDistance(2) && validDistance(400) && !validDistance(401));
 

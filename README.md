@@ -1,6 +1,6 @@
 # スマホ傾き操作ラジコン（Tilt Car）
 
-スマホを傾けるだけで走るラジコンカーです。スマホのブラウザ（iPhone は **Bluefy**）が「リモコン」、**Arduino UNO R4 WiFi** を載せた車が「本体」で、Bluetooth LE で直接つながります。車がぶつかると、スマホの画面が赤く点滅して知らせます（Android では振動、iPhone では効果音）。
+スマホを傾けるだけで走るラジコンカーです。スマホのブラウザ（iPhone は **Bluefy**）が「リモコン」、**Arduino UNO R4 WiFi** を載せた車が「本体」で、Bluetooth LE で直接つながります。前方の障害物に 20cm より近づくと、スマホがピッピッと鳴って知らせます（近いほど速く鳴る。Android では振動も）。
 
 > ゼミ課題「Web × Arduino システム開発」の制作物です。仕様は [docs/spec.md](docs/spec.md) を見てください。
 
@@ -8,8 +8,8 @@
  GitHub Pages ──HTTPS──> iPhone (Bluefy)                         UNO R4 WiFi 搭載の車
                           傾きセンサー ─┐                         ┌─> L298N ─> 左右モーター
                           操作画面     ─┼── Bluetooth LE ─────────┤
-                          画面・振動・音 <┘  drive 2バイト (20回/秒) → ├─< バンパースイッチ ×2
-                                            ← event 3バイト (通知)    └─< 超音波センサー HC-SR04
+                          画面・振動・音 <┘  drive 2バイト (20回/秒) → └─< 超音波センサー HC-SR04
+                                            ← event 3バイト (距離の通知)
 ```
 
 ## フォルダ構成
@@ -21,7 +21,7 @@
 | `web/protocol.js` | UUID・通信形式・傾き→速度の計算（Arduino と共通の取り決め） |
 | `arduino/01_ble_tilt_test/` | Step1：BLE 受信テスト（モーター不要） |
 | `arduino/02_motor_test/` | Step2：L298N とモーターの単体テスト（BLE 不要） |
-| `arduino/03_sensor_test/` | Step3：バンパーと超音波センサーの単体テスト |
+| `arduino/03_sensor_test/` | Step3：超音波センサーの単体テスト |
 | `arduino/rc_car/` | **本番の車プログラム**（`drive_logic.h` は PC でもテストできる計算部分） |
 | `test/` | 自動テスト（`npm test`） |
 | `scripts/setup-github.sh` | Issue・マイルストーン・Projects を一括作成 |

@@ -10,7 +10,7 @@ export const DEVICE_NAME_PREFIX = "TiltBot";
 export const CAR_NAME = "TiltCar";
 export const DRIVE_UUID = "7a1e0003-5c2b-4f3e-9d6a-1b2c3d4e5f60"; // drive: 書き込み 2 バイト [速度, 操舵] (int8)
 export const EVENT_UUID = "7a1e0004-5c2b-4f3e-9d6a-1b2c3d4e5f60"; // event: 通知 3 バイト [種類, 値(uint16 LE)]
-export const EVENT = { COLLISION: 1, DISTANCE: 2 };
+export const EVENT = { COLLISION: 1, DISTANCE: 2 };   // COLLISION はバンパー廃止により未使用（番号は予約）
 export const NO_DISTANCE = 0xffff;
 
 // 仕様書 5-1, 5-2
