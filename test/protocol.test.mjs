@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   clamp, toTilt, encodeTilt, decodeTilt,
-  angleToPower, tiltToDrive, mix, encodeDrive, decodeDrive, decodeEvent, beepIntervalMs, warnLevel, encodeConfig, gateForward, NO_DISTANCE,
+  angleToPower, tiltToDrive, mix, encodeDrive, decodeDrive, decodeEvent, beepIntervalMs, warnLevel, encodeConfig, gateForward, brakeDistanceCm, NO_DISTANCE,
 } from "../web/protocol.js";
 
 const enc = (s) => new TextEncoder().encode(s);
@@ -84,6 +84,13 @@ test("自動ブレーキ: config は 1 バイト、ブレーキ中は前進だ�
   assert.equal(gateForward(50, true), 0);
   assert.equal(gateForward(-50, true), -50);
   assert.equal(gateForward(50, false), 50);
+});
+
+test("自動ブレーキの停止距離: 速いほど遠くで止める（Arduino と同じ計算）", () => {
+  assert.equal(brakeDistanceCm(0), 15);
+  assert.equal(brakeDistanceCm(-60), 15);
+  assert.equal(brakeDistanceCm(60), 36);
+  assert.equal(brakeDistanceCm(100), 50);
 });
 
 test("接近警告: 40cm 以上・測定不能は鳴らさない、近いほど短い間隔", () => {

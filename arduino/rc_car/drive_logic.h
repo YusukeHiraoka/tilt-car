@@ -78,6 +78,13 @@ inline bool updateBrake(Brake& b, long cm, unsigned long now, int onCm, int offC
   return b.on != prev;
 }
 
+// 速さに応じた停止距離（cm）。速く走るほど止まるまでに進むので、早めにブレーキをかける。
+//   前進の速度 0〜100 に対して baseCm 〜 baseCm + extraAtFullCm（後退・停止中は baseCm）
+inline int brakeDistanceCm(int speed, int baseCm, int extraAtFullCm) {
+  int s = clampInt(speed, 0, 100);
+  return baseCm + extraAtFullCm * s / 100;
+}
+
 // 自動ブレーキ中は前進だけ止める（後退・その場旋回はできるので、壁から離れられる）
 inline int gateForward(int speed, bool brake) { return (brake && speed > 0) ? 0 : speed; }
 

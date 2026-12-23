@@ -20,6 +20,8 @@ export const DRIVE = {
   maxTiltDeg: 30,    // ±30° で最大
   approachCm: 40,    // 40cm 未満で接近警告（注意）
   dangerCm: 15,      // 15cm 未満は「危険」（音と表示が強くなる）
+  brakeBaseCm: 15,   // 自動ブレーキの停止距離（rc_car.ino の BRAKE_BASE_CM と同じ値にする）
+  brakeExtraAtFullCm: 35,   // 全速のときに足す距離（BRAKE_EXTRA_AT_FULL_CM と同じ値にする）
 };
 
 export const LIMIT = 90;
@@ -100,6 +102,12 @@ export function decodeEvent(view) {
 // config: 1 バイト。bit0 = 自動ブレーキを使う
 export function encodeConfig({ autoBrake }) {
   return new Uint8Array([autoBrake ? 1 : 0]);
+}
+
+// 速さに応じた自動ブレーキの停止距離（Arduino の drive::brakeDistanceCm と同じ。画面の表示用）
+export function brakeDistanceCm(speed, { brakeBaseCm, brakeExtraAtFullCm } = DRIVE) {
+  const s = Math.min(100, Math.max(0, Math.round(speed) || 0));
+  return brakeBaseCm + Math.trunc((brakeExtraAtFullCm * s) / 100);
 }
 
 // 自動ブレーキ中は前進だけ止める（Arduino の drive::gateForward と同じ。画面のメーター用）

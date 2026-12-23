@@ -11,7 +11,9 @@
     config  スマホ → 車  書き込み  1 バイト: bit0 = 自動ブレーキを使う（初期値 1）
   安全装置:
     - 0.5 秒間指令が来ない / Bluetooth 切断 → 停止
-    - 自動ブレーキ: 前方 12cm 未満で前進だけ止める（後退・旋回は可）。16cm 以上離れると解除
+    - 自動ブレーキ: 前方が「停止距離」未満で前進だけ止める（後退・旋回は可）。停止距離は速さに応じて
+      15cm（ゆっくり）〜 50cm（全速）。停止距離 + 5cm 以上離れると解除
+    - 止めるときはモーターにブレーキをかける（電気を切るだけだと惰性で進むため）
     - 超音波はタイムアウト付きで測り、異常値は捨てる（40cm 未満の警告音はスマホ側で鳴らす）
   表示: 基板の LED マトリクスに、接続待ち・笑顔（停止）・矢印（進む向き）・×（指令途絶）・！（自動ブレーキ）
 
@@ -42,8 +44,11 @@ const unsigned long ECHO_TIMEOUT_US = 25000;   // 約 4m。これ以上待たな
 const int DISTANCE_FAIL_LIMIT = 5;             // 5 回続けて測れなければ「測定不能」を通知
 const bool DEBUG_PRINT = true;                 // 1 秒ごとに状態をシリアルモニタへ表示（本番で邪魔なら false）
 
-const int BRAKE_ON_CM = 12;            // 自動ブレーキが作動する距離。速く走ってぶつかるなら大きくする
-const int BRAKE_OFF_CM = 16;           // これ以上離れたら解除
+// 自動ブレーキの停止距離 = BRAKE_BASE_CM + BRAKE_EXTRA_AT_FULL_CM × 速度/100
+//   （速度 30 で約 26cm、60 で約 36cm、100 で 50cm）。まだぶつかるなら、どちらかを大きくする
+const int BRAKE_BASE_CM = 15;
+const int BRAKE_EXTRA_AT_FULL_CM = 35;
+const int BRAKE_RELEASE_MARGIN_CM = 5;   // 停止距離 + この値 以上離れたら解除
 const unsigned long BRAKE_LOST_MS = 2000;   // この間ずっと測れなければ「前に何もない」とみなして解除
 const bool MATRIX_USB_REAR = true;     // UNO の USB-C を後ろ向きに載せた場合 true。矢印が逆向きなら false
 
@@ -81,7 +86,11 @@ void driveOne(uint8_t en, uint8_t inA, uint8_t inB, int value, bool reversed) {
   } else if (value < 0) {
     digitalWrite(inA, LOW); digitalWrite(inB, HIGH);
   } else {
+    // 停止: IN を両方 LOW にしたまま EN を全開にすると、モーターにブレーキがかかる（L298N の「急停止」）。
+    // EN を 0 にするだけだと電気が切れるだけで、車は惰性で進んでしまう
     digitalWrite(inA, LOW); digitalWrite(inB, LOW);
+    analogWrite(en, 255);
+    return;
   }
   analogWrite(en, drive::toPwm(value, MIN_PWM));
 }
@@ -124,7 +133,10 @@ void setBrake(bool on) {
 void updateDistance(unsigned long now) {
   long d = readDistanceCm();
   bool valid = drive::validDistance(d);
-  if (autoBrakeEnabled && drive::updateBrake(brake, valid ? d : -1, now, BRAKE_ON_CM, BRAKE_OFF_CM, BRAKE_LOST_MS)) {
+  // 今スマホが求めている前進の速さで、停止距離を決める（ブレーキ中もスマホの指令で計算する）
+  bool failsafe = now - lastCmdMs >= FAILSAFE_MS;
+  int onCm = drive::brakeDistanceCm(failsafe ? 0 : cmdSpeed, BRAKE_BASE_CM, BRAKE_EXTRA_AT_FULL_CM);
+  if (autoBrakeEnabled && drive::updateBrake(brake, valid ? d : -1, now, onCm, onCm + BRAKE_RELEASE_MARGIN_CM, BRAKE_LOST_MS)) {
     setBrake(brake.on);
   }
   if (valid) {

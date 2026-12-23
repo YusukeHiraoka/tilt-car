@@ -51,6 +51,12 @@ int main() {
   assert(updateBrake(b, 16, 1100, 12, 16, 2000) && !b.on);    // 離れたら解除
   updateBrake(b, 5, 1200, 12, 16, 2000);
   assert(updateBrake(b, -1, 3300, 12, 16, 2000) && !b.on);    // 2 秒以上測れなければ解除
+  // 速さに応じた停止距離: 15cm + 速度 × 0.35
+  assert(brakeDistanceCm(0, 15, 35) == 15);
+  assert(brakeDistanceCm(-80, 15, 35) == 15);
+  assert(brakeDistanceCm(60, 15, 35) == 36);
+  assert(brakeDistanceCm(100, 15, 35) == 50);
+  assert(brakeDistanceCm(130, 15, 35) == 50);
   assert(gateForward(50, true) == 0 && gateForward(-50, true) == -50 && gateForward(50, false) == 50);
 
   // LED マトリクスの表示

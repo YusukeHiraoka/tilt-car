@@ -1,6 +1,6 @@
 // スマホ傾き操作ラジコン — 操作画面（仕様書 最新版 5 章・6 章）
 import {
-  SERVICE_UUID, CAR_NAME, DRIVE_UUID, EVENT_UUID, CONFIG_UUID, encodeConfig, gateForward,
+  SERVICE_UUID, CAR_NAME, DRIVE_UUID, EVENT_UUID, CONFIG_UUID, encodeConfig, gateForward, brakeDistanceCm,
   tiltToDrive, mix, encodeDrive, decodeEvent, beepIntervalMs, warnLevel, DRIVE,
 } from "./protocol.js";
 
@@ -11,7 +11,7 @@ const canVibrate = typeof navigator.vibrate === "function"; // Android Chrome �
 const $ = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
   "support", "conn", "btnConnect", "btnCalib", "btnDisconnect", "btnReconnect", "btnStop",
-  "lostBanner", "nearBanner", "nearCm", "nearMsg", "autoBrake", "brakeState", "btnSound", "sndState",
+  "lostBanner", "nearBanner", "nearCm", "nearMsg", "autoBrake", "brakeState", "brakeCm", "btnSound", "sndState",
   "dot", "barL", "barR", "valL", "valR", "speed", "steer", "dist",
   "maxSpeed", "maxVal", "chart", "log", "btnCsv",
 ].map((id) => [id, $(id)]));
@@ -168,10 +168,11 @@ function onDistance(cm) {
   distance = cm;
   ui.dist.textContent = cm == null ? "--" : cm;
   const level = warnLevel(cm);
-  ui.nearBanner.hidden = !level;
-  ui.nearBanner.classList.toggle("danger", level === "danger");
-  if (level) {
-    ui.nearCm.textContent = cm;
+  // 速く走っていると 40cm より遠くで自動ブレーキがかかることがある。そのときも表示する
+  ui.nearBanner.hidden = !level && !brakeOn;
+  ui.nearBanner.classList.toggle("danger", level === "danger" || brakeOn);
+  if (level || brakeOn) {
+    ui.nearCm.textContent = cm ?? "--";
     ui.nearMsg.textContent = brakeOn ? "⛔ 自動ブレーキ" : level === "danger" ? "⚠ 危険！" : "注意！";
   }
 }
@@ -344,6 +345,7 @@ function render() {
   setBar(ui.barL, ui.valL, w.left);
   setBar(ui.barR, ui.valR, w.right);
   ui.speed.textContent = sp;
+  ui.brakeCm.textContent = brakeDistanceCm(current.speed);
   ui.steer.textContent = current.steer;
 }
 

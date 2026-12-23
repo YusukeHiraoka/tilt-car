@@ -16,7 +16,8 @@
 | モーター出力 | 左 = 速度 + 操舵、右 = 速度 − 操舵（±100 に制限） | `drive_logic.h` `mix` |
 | PWM | 0 以外は `MIN_PWM`（初期値 90）〜255 に割り当てる | `toPwm` |
 | 安全装置 | 0.5 秒指令が来ない、または切断で停止 | `rc_car.ino` `FAILSAFE_MS` |
-| 自動ブレーキ | 前方 12cm 未満で前進だけ止める（後退・旋回は可）。16cm 以上で解除。2 秒測れなければ解除。画面のスイッチで ON/OFF（初期値 ON） | `BRAKE_ON_CM` / `BRAKE_OFF_CM`、`drive_logic.h` `updateBrake` |
+| 自動ブレーキ | 前方が停止距離未満で前進だけ止める（後退・旋回は可）。停止距離 = 15cm + 速度 × 0.35（速度 60 で 36cm、100 で 50cm）。停止距離 + 5cm 以上で解除。2 秒測れなければ解除。画面のスイッチで ON/OFF（初期値 ON）。2026/12/23、固定 12cm では速いときにぶつかったため変更 | `BRAKE_BASE_CM` / `BRAKE_EXTRA_AT_FULL_CM`、`drive_logic.h` `brakeDistanceCm` `updateBrake` |
+| 停止のしかた | 速度 0 のモーターは、IN を両方 LOW・EN を全開にしてブレーキをかける（惰性で進まない） | `driveOne` |
 
 ## フィードバック（車 → スマホ）仕様書 5-2
 
