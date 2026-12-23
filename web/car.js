@@ -11,7 +11,7 @@ const canVibrate = typeof navigator.vibrate === "function"; // Android Chrome �
 const $ = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
   "support", "conn", "btnConnect", "btnCalib", "btnDisconnect", "btnReconnect", "btnStop",
-  "lostBanner", "nearBanner", "nearCm",
+  "lostBanner", "nearBanner", "nearCm", "btnSound", "sndState",
   "dot", "barL", "barR", "valL", "valR", "speed", "steer", "dist",
   "maxSpeed", "maxVal", "chart", "log", "btnCsv",
 ].map((id) => [id, $(id)]));
@@ -54,11 +54,8 @@ function setConn(text, cls) {
 // iPhone では、センサー許可・音の再生開始・Bluetooth の機器選択は、どれも「ボタンを押した直後」にしか行えない。
 // 1 回のタップで全部を試し、途中で拒まれた場合は「もう一度押して」と案内する（2 回目はセンサー許可を飛ばす）。
 ui.btnConnect.addEventListener("click", async () => {
-  // 1) 音（効果音用）。await の前に作るのがポイント
-  try {
-    audio ??= new (window.AudioContext || window.webkitAudioContext)();
-    audio.resume();
-  } catch { /* 音なしでも動作は続ける */ }
+  // 1) 音（効果音用）。await の前に準備するのがポイント
+  unlockAudio();
 
   // 2) 傾きセンサーの許可（初回だけ）
   if (!sensorOn) {
@@ -162,13 +159,57 @@ function onDistance(cm) {
 }
 
 // ---------------- 効果音 ----------------
+// iPhone では、音の準備（AudioContext の開始）は画面に触れた直後にしかできない。
+// 接続ボタンだけでなく、画面のどこかに触れるたびに、止まっていれば再開する。
+function unlockAudio() {
+  try {
+    // iOS 16.4 以降: 「再生」扱いにすると、消音スイッチがオンでも鳴る（対応していない環境では何もしない）
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== "running") {
+      audio.resume();
+      // 無音を一瞬鳴らす（古い iOS で音を出せる状態にする定番の方法）
+      const buf = audio.createBuffer(1, 1, 22050);
+      const src = audio.createBufferSource();
+      src.buffer = buf;
+      src.connect(audio.destination);
+      src.start(0);
+    }
+  } catch { /* 音なしでも動作は続ける */ }
+  setTimeout(showSoundState, 300);
+}
+function showSoundState() {
+  const on = audio?.state === "running";
+  ui.sndState.textContent = on ? "ON" : "OFF（画面に触れてください）";
+  ui.sndState.classList.toggle("off", !on);
+}
+document.addEventListener("pointerdown", () => { if (audio?.state !== "running") unlockAudio(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(showSoundState, 300); });
+
+ui.btnSound.addEventListener("click", () => {
+  unlockAudio();
+  // 遠い → 近い の 3 段階を鳴らして、警告音の聞こえ方を確かめる
+  [0, 400, 650, 800, 880, 960].forEach((ms) => setTimeout(() => tone(1320, 0.06), ms));
+  setTimeout(() => {
+    if (audio?.state !== "running") {
+      setNote("音を出せませんでした。iPhone の消音スイッチをオフにして、音量を上げてから、もう一度押してください。");
+    } else {
+      setNote("ピッピッと聞こえれば OK。聞こえない場合は、消音スイッチ（マナーモード）をオフにして音量を上げてください。");
+    }
+  }, 400);
+});
+function setNote(msg) {
+  ui.support.textContent = msg;
+  ui.support.classList.remove("error");
+}
+
 function tone(freq, sec) {
   if (!audio || audio.state !== "running") return;
   const o = audio.createOscillator();
   const g = audio.createGain();
   o.frequency.value = freq;
   o.type = "square";
-  g.gain.setValueAtTime(0.15, audio.currentTime);
+  g.gain.setValueAtTime(0.3, audio.currentTime);
   g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + sec);
   o.connect(g).connect(audio.destination);
   o.start();
@@ -179,8 +220,12 @@ function tone(freq, sec) {
 (function nearLoop() {
   const iv = driveChar ? beepIntervalMs(distance) : null;
   if (iv) {
-    tone(1320, 0.05);
+    tone(1320, 0.06);
     if (canVibrate) navigator.vibrate(30);   // 弱い振動（対応端末のみ）
+    // 音に合わせて黄色の表示も点滅させる（音が出ない環境でも、間隔の変化が目で分かる）
+    ui.nearBanner.classList.remove("pulse");
+    void ui.nearBanner.offsetWidth;
+    ui.nearBanner.classList.add("pulse");
   }
   setTimeout(nearLoop, iv ?? 150);
 })();
